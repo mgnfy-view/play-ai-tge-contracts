@@ -51,6 +51,12 @@ contract PlayAI is ERC20Permit, AccessControl, IPlayAI {
         if (totalSupply() > i_targetTotalSupply) revert PlayAI__TargetTotalSupplyBreached();
     }
 
+    /// @notice Gets the minter role identifier.
+    /// @return The bytes32 minter role identifier.
+    function getMinterRole() external pure returns (bytes32) {
+        return MINTER_ROLE;
+    }
+
     /// @notice Gets the target total supply.
     /// @return The target total supply.
     function getTargetTotalSupply() external view returns (uint256) {

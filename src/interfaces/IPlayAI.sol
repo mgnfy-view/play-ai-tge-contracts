@@ -9,5 +9,6 @@ interface IPlayAI is IERC20 {
 
     function mint(address[] memory _addresses, uint256[] memory _amounts) external;
 
+    function getMinterRole() external pure returns (bytes32);
     function getTargetTotalSupply() external view returns (uint256);
 }
