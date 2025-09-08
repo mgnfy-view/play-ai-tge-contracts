@@ -23,6 +23,10 @@ contract DeployPlayAIToken is Script {
     function run() external returns (address) {
         vm.startBroadcast();
         PlayAI token = new PlayAI(s_name, s_symbol, s_targetTotalSupply, s_initialAdmin);
+
+        if (msg.sender == s_initialAdmin) {
+            token.grantRole(token.getMinterRole(), s_minter);
+        }
         vm.stopBroadcast();
 
         return address(token);
