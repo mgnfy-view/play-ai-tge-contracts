@@ -28,6 +28,9 @@ simulate-token-deployment :; forge script script/DeployPlayAIToken.s.sol \
 deploy-token :; forge script script/DeployPlayAIToken.s.sol \
 	--rpc-url $(RPC_URL) \
 	--private-key $(PRIVATE_KEY) \
+	--verify \
+	--verifier-url $(VERIFIER_URL) \
 	--etherscan-api-key $(ETHERSCAN_API_KEY) \
 	--broadcast \
+	--retries 20 \
 	-vvvv
