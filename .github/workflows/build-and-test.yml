@@ -29,4 +29,10 @@ jobs:
         run: |
           make
           make ftest
+
+      - name: Build and test airdrop-distributor subrepo
+        working-directory: airdrop-distributor
+        run: |
+          make
+          make ftest
           
