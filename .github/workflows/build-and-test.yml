@@ -1,4 +1,4 @@
-name: test
+name: Build and Test
 
 on:
   push:
@@ -24,17 +24,9 @@ jobs:
         with:
           version: nightly
 
-      - name: Install dependencies
+      - name: Build and test play-ai-token subrepo
+        working-directory: play-ai-token
         run: |
-          forge soldeer install
-
-      - name: Run Forge build
-        run: |
-          forge --version
-          forge build --sizes
-        id: build
-
-      - name: Run Forge tests
-        run: |
-          forge test -vvv
-        id: test
+          make
+          make ftest
+          
