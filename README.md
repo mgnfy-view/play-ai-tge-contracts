@@ -9,14 +9,14 @@
 <!-- PROJECT LOGO -->
 <br />
 <div align="center">
-  <h3 align="center">Play AI Token</h3>
+  <h3 align="center">Play AI TGE Contracts</h3>
 
   <p align="center">
-    Customised ERC20 token for Play AI's TGE
+    Contracts that streamline the token generation event (TGE) process for PlayAI team 
     <br />
-    <a href="https://github.com/mgnfy-view/play-ai-token/issues/new?labels=bug&template=bug-report---.md">Report Bug</a>
+    <a href="https://github.com/mgnfy-view/play-ai-tge-contracts/issues/new?labels=bug&template=bug-report---.md">Report Bug</a>
     ·
-    <a href="https://github.com/mgnfy-view/play-ai-token/issues/new?labels=enhancement&template=feature-request---.md">Request Feature</a>
+    <a href="https://github.com/mgnfy-view/play-ai-tge-contracts/issues/new?labels=enhancement&template=feature-request---.md">Request Feature</a>
   </p>
 </div>
 
@@ -48,85 +48,15 @@
 
 ## About The Project
 
-This repo houses the ERC20 token for Play AI's TGE. The token uses 2 actors, the default admin and the minters. The default admin can set and remove minters by granting/revoking the minter role respectively. Minters can mint tokens to arbitrary addresses as long as they don't breach the target total supply set during token deployment. Additionally, the token also supports ERC20 gasless approvals.
+PlayAI is an intelligent orchestration layer that unifies fragmented AI tools, applications, and systems into a seamless, interconnected ecosystem. By enabling cross-platform context transfer and automated workflows, PlayAI transforms isolated AI components into a cohesive experience where users can effortlessly access information and execute complex tasks across their entire digital environment.
 
-It is recommended to have safe multisig's as default admin and minters as a layer of safety for the token minting process.
+This repository contains the smart contract suite for PlayAI's token generation event, comprising the airdrop token contract, claim mechanism, vesting schedules, and staking infrastructure with rewards distribution. Each component is organized in its own subrepo within a monorepo structure.
 
 ### Built With
 
 - Solidity
 - Foundry
 - Soldeer
-
-<!-- GETTING STARTED -->
-
-## Getting Started
-
-### Prerequisites
-
-Make sure you have git, make, rust, and foundry installed and configured on your system.
-
-### Installation
-
-Clone the repo,
-
-```shell
-git clone https://github.com/mgnfy-view/play-ai-token.git
-```
-
-cd into the repo, install the necessary dependencies, and build the project,
-
-```shell
-cd play-ai-token
-make
-```
-
-Run tests by executing
-
-```shell
-forge test
-```
-
-That's it, you are good to go now!
-
-### Deployment
-
-To deploy the token contract, first decide on these parameters:
--   Name
--   Symbol
--   Total supply
--   Admin
--   Minters
-
-With the deployment script, you can set only one minter if the deployer is the default admin.
-
-Copy `.env.example` and rename it to `.env`,
-
-```shell
-cp .env.example .env
-```
-
-Fill in the required parameters for deployment in the `.env` file. Then run the following command to simulate deployment locally,
-
-```shell
-make simulate-token-deployment
-```
-
-Run the following command to broadcast deployment,
-
-```shell
-make deploy-token
-```
-
-<!-- ROADMAP -->
-
-## Roadmap
-
--   [x] Smart contract development
--   [x] Testing
--   [x] Documentation
-
-See the [open issues](https://github.com/mgnfy-view/play-ai-token/issues) for a full list of proposed features (and known issues).
 
 <!-- CONTRIBUTING -->
 
@@ -160,14 +90,14 @@ Here's a gateway to all my socials, don't forget to hit me up!
 <!-- MARKDOWN LINKS & IMAGES -->
 <!-- https://www.markdownguide.org/basic-syntax/#reference-style-links -->
 
-[contributors-shield]: https://img.shields.io/github/contributors/mgnfy-view/play-ai-token.svg?style=for-the-badge
-[contributors-url]: https://github.com/mgnfy-view/play-ai-token/graphs/contributors
-[forks-shield]: https://img.shields.io/github/forks/mgnfy-view/play-ai-token.svg?style=for-the-badge
-[forks-url]: https://github.com/mgnfy-view/play-ai-token/network/members
-[stars-shield]: https://img.shields.io/github/stars/mgnfy-view/play-ai-token.svg?style=for-the-badge
-[stars-url]: https://github.com/mgnfy-view/play-ai-token/stargazers
-[issues-shield]: https://img.shields.io/github/issues/mgnfy-view/play-ai-token.svg?style=for-the-badge
-[issues-url]: https://github.com/mgnfy-view/play-ai-token/issues
-[license-shield]: https://img.shields.io/github/license/mgnfy-view/play-ai-token.svg?style=for-the-badge
-[license-url]: https://github.com/mgnfy-view/play-ai-token/blob/master/LICENSE.txt
+[contributors-shield]: https://img.shields.io/github/contributors/mgnfy-view/play-ai-tge-contracts.svg?style=for-the-badge
+[contributors-url]: https://github.com/mgnfy-view/play-ai-tge-contracts/graphs/contributors
+[forks-shield]: https://img.shields.io/github/forks/mgnfy-view/play-ai-tge-contracts.svg?style=for-the-badge
+[forks-url]: https://github.com/mgnfy-view/play-ai-tge-contracts/network/members
+[stars-shield]: https://img.shields.io/github/stars/mgnfy-view/play-ai-tge-contracts.svg?style=for-the-badge
+[stars-url]: https://github.com/mgnfy-view/play-ai-tge-contracts/stargazers
+[issues-shield]: https://img.shields.io/github/issues/mgnfy-view/play-ai-tge-contracts.svg?style=for-the-badge
+[issues-url]: https://github.com/mgnfy-view/play-ai-tge-contracts/issues
+[license-shield]: https://img.shields.io/github/license/mgnfy-view/play-ai-tge-contracts.svg?style=for-the-badge
+[license-url]: https://github.com/mgnfy-view/play-ai-tge-contracts/blob/master/LICENSE.txt
 [linktree-url]: https://linktr.ee/mgnfy.view
