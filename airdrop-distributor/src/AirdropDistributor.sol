@@ -30,14 +30,11 @@ contract AirdropDistributor is Ownable, EIP712, IAirdropDistributor {
 
     /// @dev The ERC20 token being distributed in the airdrop.
     IERC20 internal immutable i_airdropToken;
-
     /// @dev Address authorized to sign airdrop claim messages.
     /// Backend signer that validates user eligibility off-chain.
     address internal s_airdropSigner;
-
     /// @dev ERC4626 vault where users can directly stake claimed tokens for additional yield.
     IERC4626 internal s_stakingVault;
-
     /// @dev Tracks claim nonces for each user to prevent replay attacks.
     mapping(address user => uint256 nonce) internal s_nonces;
 
