@@ -2,6 +2,7 @@
 pragma solidity ^0.8.20;
 
 interface IAirdropDistributor {
+    error AirdropDistributor__UnsupportedStakingVault();
     error AirdropDistributor__InsufficientTokenBalance(address _token, uint256 _currentBalance, uint256 _exepctedAmount);
     error AirdropDistributor__DeadlinePassed(uint256 _deadline, uint256 _currentTimestamp);
     error AirdropDistributor__InvalidClaimSignature(

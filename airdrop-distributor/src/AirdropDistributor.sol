@@ -80,6 +80,9 @@ contract AirdropDistributor is Ownable, EIP712, IAirdropDistributor {
     function setStakingVault(address _newStakingVault) external {
         _checkOwner();
         _newStakingVault.requireNotAddressZero();
+        if (IERC4626(_newStakingVault).asset() != address(i_airdropToken)) {
+            revert AirdropDistributor__UnsupportedStakingVault();
+        }
 
         s_stakingVault = IERC4626(_newStakingVault);
 
