@@ -1,10 +1,10 @@
 <!-- PROJECT LOGO -->
 <br />
 <div align="center">
-  <h3 align="center">Play AI Token</h3>
+  <h3 align="center">Airdrop Distributor</h3>
 
   <p align="center">
-    Customised ERC20 token for Play AI's TGE
+    EIP-712 signature-based airdrop distribution system with integrated staking
     <br />
     <a href="https://github.com/mgnfy-view/play-ai-token/issues/new?labels=bug&template=bug-report---.md">Report Bug</a>
     ·
@@ -38,9 +38,7 @@
 
 ## About The Project
 
-This repository contains the ERC20 token contract for PlayAI's TGE. The token implements a two-role access control system: a default admin and authorized minters. The admin manages minter permissions by granting or revoking the minter role, while minters can mint tokens to any address up to the predetermined total supply cap set at deployment. The contract also supports ERC20 permit functionality for gasless approvals.
-
-For enhanced security, it is recommended to use multisig wallets for both admin and minter roles to ensure robust oversight of the minting process.
+This repository contains the Airdrop Distributor smart contract for PlayAI's token generation event. The contract enables  claiming of airdrop tokens through EIP-712 signatures, allowing users to claim their allocated tokens without paying gas fees. The system uses an off-chain backend signer to authorize claims, providing flexibility in distribution logic while maintaining on-chain security. The distributor supports direct token claims or automatic staking into an ERC4626 vault, enabling users to immediately start earning yield on their airdrop allocation.
 
 ### Built With
 
@@ -67,11 +65,11 @@ git clone https://github.com/mgnfy-view/play-ai-token.git
 cd into the sub-repo, install the necessary dependencies, and build the project,
 
 ```shell
-cd play-ai-token
+cd airdrop-distributor
 make
 ```
 
-Run tests by executing
+Run tests by executing,
 
 ```shell
 make ftest
@@ -81,14 +79,13 @@ That's it, you are good to go now!
 
 ### Deployment
 
-To deploy the token contract, first decide on these parameters:
--   Name
--   Symbol
--   Total supply
--   Admin
--   Minters
+To deploy the distributor contract, first decide on these parameters:
+-   Owner
+-   Token address
+-   Airdrop signer address
+-   Staking vault
 
-With the deployment script, you can set only one minter if the deployer is the default admin.
+The PlayAI token and staking vault must be deployed and configured before deploying the distributor contract.
 
 Copy `.env.example` and rename it to `.env`,
 
@@ -99,13 +96,13 @@ cp .env.example .env
 Fill in the required parameters for deployment in the `.env` file. Then run the following command to simulate deployment locally,
 
 ```shell
-make simulate-token-deployment
+make simulate-airdrop-distributor-deployment
 ```
 
 Run the following command to broadcast deployment,
 
 ```shell
-make deploy-token
+make deploy-airdrop-distributor
 ```
 
 <!-- ROADMAP -->
