@@ -61,13 +61,13 @@ Make sure you have git, make, rust, and foundry installed and configured on your
 Clone the repo,
 
 ```shell
-git clone https://github.com/mgnfy-view/play-ai-token.git
+git clone https://github.com/mgnfy-view/play-ai-tge-contracts.git
 ```
 
 cd into the sub-repo, install the necessary dependencies, and build the project,
 
 ```shell
-cd play-ai-token
+cd play-ai-tge-contracts/play-ai-token
 make
 ```
 
