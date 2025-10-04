@@ -20,7 +20,7 @@ contract AirdropDistributorClaimTest is BaseTest {
         s_token.mint(address(s_distributor), s_initialBalance);
     }
 
-    function test_claimSucceedsOnDirectTransfer() public {
+    function test_claimSucceedsOnDirectTransfer() external {
         uint256 deadline = block.timestamp + 1 hours;
         uint256 nonce = s_distributor.getNextNonce(s_user);
         bytes memory signature = _getClaimSignature(s_user, s_claimAmount, nonce, deadline);
@@ -35,7 +35,7 @@ contract AirdropDistributorClaimTest is BaseTest {
         assertEq(s_token.balanceOf(address(s_distributor)), distributorBalanceBefore - s_claimAmount);
     }
 
-    function test_claimSucceedsWithStaking() public {
+    function test_claimSucceedsWithStaking() external {
         uint256 deadline = block.timestamp + 1 hours;
         uint256 nonce = s_distributor.getNextNonce(s_user);
         bytes memory signature = _getClaimSignature(s_user, s_claimAmount, nonce, deadline);
@@ -51,7 +51,7 @@ contract AirdropDistributorClaimTest is BaseTest {
         assertEq(s_token.balanceOf(s_user), 0);
     }
 
-    function test_claimingEmitsEventForDirectTransfer() public {
+    function test_claimingEmitsEventForDirectTransfer() external {
         uint256 deadline = block.timestamp + 1 hours;
         uint256 nonce = s_distributor.getNextNonce(s_user);
         bytes memory signature = _getClaimSignature(s_user, s_claimAmount, nonce, deadline);
@@ -63,7 +63,7 @@ contract AirdropDistributorClaimTest is BaseTest {
         s_distributor.claim(s_claimAmount, deadline, signature, false);
     }
 
-    function test_claimingEmitsEventWithStaking() public {
+    function test_claimingEmitsEventWithStaking() external {
         uint256 deadline = block.timestamp + 1 hours;
         uint256 nonce = s_distributor.getNextNonce(s_user);
         bytes memory signature = _getClaimSignature(s_user, s_claimAmount, nonce, deadline);
@@ -75,7 +75,7 @@ contract AirdropDistributorClaimTest is BaseTest {
         s_distributor.claim(s_claimAmount, deadline, signature, true);
     }
 
-    function test_claimingIncrementsNonce() public {
+    function test_claimingIncrementsNonce() external {
         uint256 deadline = block.timestamp + 1 hours;
         uint256 nonceBefore = s_distributor.getNextNonce(s_user);
         bytes memory signature = _getClaimSignature(s_user, s_claimAmount, nonceBefore, deadline);
@@ -87,7 +87,7 @@ contract AirdropDistributorClaimTest is BaseTest {
         assertEq(nonceAfter, nonceBefore + 1);
     }
 
-    function test_claimingMultipleTimesByDifferentUsersSucceeds() public {
+    function test_claimingMultipleTimesByDifferentUsersSucceeds() external {
         address user2 = makeAddr("user2");
         address user3 = makeAddr("user3");
         uint256 deadline = block.timestamp + 1 hours;
@@ -112,7 +112,7 @@ contract AirdropDistributorClaimTest is BaseTest {
         assertEq(s_token.balanceOf(user3), s_claimAmount);
     }
 
-    function test_claimingMultipleTimesBySameUserSucceeds() public {
+    function test_claimingMultipleTimesBySameUserSucceeds() external {
         uint256 deadline = block.timestamp + 1 hours;
 
         // First claim
@@ -131,7 +131,7 @@ contract AirdropDistributorClaimTest is BaseTest {
         assertEq(s_distributor.getNextNonce(s_user), 3);
     }
 
-    function test_claimingRevertsIfInvalidSignatureWithWrongSigner() public {
+    function test_claimingRevertsIfInvalidSignatureWithWrongSigner() external {
         uint256 deadline = block.timestamp + 1 hours;
         uint256 nonce = s_distributor.getNextNonce(s_user);
 
@@ -145,7 +145,7 @@ contract AirdropDistributorClaimTest is BaseTest {
         s_distributor.claim(s_claimAmount, deadline, wrongSignature, false);
     }
 
-    function test_claimingRevertsIfInvalidSignatureWithWrongAmount() public {
+    function test_claimingRevertsIfInvalidSignatureWithWrongAmount() external {
         uint256 deadline = block.timestamp + 1 hours;
         uint256 nonce = s_distributor.getNextNonce(s_user);
         bytes memory signature = _getClaimSignature(s_user, s_claimAmount, nonce, deadline);
@@ -155,7 +155,7 @@ contract AirdropDistributorClaimTest is BaseTest {
         s_distributor.claim(s_claimAmount + 1, deadline, signature, false);
     }
 
-    function test_claimingRevertsIfInvalidSignatureWithWrongUser() public {
+    function test_claimingRevertsIfInvalidSignatureWithWrongUser() external {
         uint256 deadline = block.timestamp + 1 hours;
         uint256 nonce = s_distributor.getNextNonce(s_user);
         bytes memory signature = _getClaimSignature(s_user, s_claimAmount, nonce, deadline);
@@ -166,7 +166,7 @@ contract AirdropDistributorClaimTest is BaseTest {
         s_distributor.claim(s_claimAmount, deadline, signature, false);
     }
 
-    function test_claimingRevertsIfInvalidSignatureWithWrongNonce() public {
+    function test_claimingRevertsIfInvalidSignatureWithWrongNonce() external {
         uint256 deadline = block.timestamp + 1 hours;
         uint256 correctNonce = s_distributor.getNextNonce(s_user);
         uint256 wrongNonce = correctNonce + 1;
@@ -177,7 +177,7 @@ contract AirdropDistributorClaimTest is BaseTest {
         s_distributor.claim(s_claimAmount, deadline, signature, false);
     }
 
-    function test_claimingRevertsOnReplayingSignature() public {
+    function test_claimingRevertsOnReplayingSignature() external {
         uint256 deadline = block.timestamp + 1 hours;
         uint256 nonce = s_distributor.getNextNonce(s_user);
         bytes memory signature = _getClaimSignature(s_user, s_claimAmount, nonce, deadline);
@@ -190,7 +190,7 @@ contract AirdropDistributorClaimTest is BaseTest {
         s_distributor.claim(s_claimAmount, deadline, signature, false);
     }
 
-    function test_claimingRevertsWithEmptySignature() public {
+    function test_claimingRevertsWithEmptySignature() external {
         uint256 deadline = block.timestamp + 1 hours;
         bytes memory emptySignature = "";
 
@@ -199,7 +199,7 @@ contract AirdropDistributorClaimTest is BaseTest {
         s_distributor.claim(s_claimAmount, deadline, emptySignature, false);
     }
 
-    function test_claimingRevertsIfDeadlinePassed() public {
+    function test_claimingRevertsIfDeadlinePassed() external {
         skip(1);
 
         uint256 deadline = block.timestamp - 1;
@@ -215,7 +215,7 @@ contract AirdropDistributorClaimTest is BaseTest {
         s_distributor.claim(s_claimAmount, deadline, signature, false);
     }
 
-    function test_claimingSucceedsWithExactDeadline() public {
+    function test_claimingSucceedsWithExactDeadline() external {
         uint256 deadline = block.timestamp;
         uint256 nonce = s_distributor.getNextNonce(s_user);
         bytes memory signature = _getClaimSignature(s_user, s_claimAmount, nonce, deadline);
@@ -226,7 +226,7 @@ contract AirdropDistributorClaimTest is BaseTest {
         assertEq(s_token.balanceOf(s_user), s_claimAmount);
     }
 
-    function test_claimingSucceedsWithFarFutureDeadline() public {
+    function test_claimingSucceedsWithFarFutureDeadline() external {
         uint256 deadline = block.timestamp + 365 days;
         uint256 nonce = s_distributor.getNextNonce(s_user);
         bytes memory signature = _getClaimSignature(s_user, s_claimAmount, nonce, deadline);
@@ -237,7 +237,7 @@ contract AirdropDistributorClaimTest is BaseTest {
         assertEq(s_token.balanceOf(s_user), s_claimAmount);
     }
 
-    function test_claimingRevertsWithZeroAmount() public {
+    function test_claimingRevertsWithZeroAmount() external {
         uint256 deadline = block.timestamp + 1 hours;
         uint256 nonce = s_distributor.getNextNonce(s_user);
         bytes memory signature = _getClaimSignature(s_user, 0, nonce, deadline);
@@ -247,7 +247,7 @@ contract AirdropDistributorClaimTest is BaseTest {
         s_distributor.claim(0, deadline, signature, false);
     }
 
-    function test_claimingSucceedsWithSmallAmount() public {
+    function test_claimingSucceedsWithSmallAmount() external {
         uint256 smallAmount = 1;
         uint256 deadline = block.timestamp + 1 hours;
         uint256 nonce = s_distributor.getNextNonce(s_user);
@@ -259,7 +259,7 @@ contract AirdropDistributorClaimTest is BaseTest {
         assertEq(s_token.balanceOf(s_user), smallAmount);
     }
 
-    function test_claimingSucceedsWithMaxAmount() public {
+    function test_claimingSucceedsWithMaxAmount() external {
         uint256 maxAmount = s_initialBalance;
         uint256 deadline = block.timestamp + 1 hours;
         uint256 nonce = s_distributor.getNextNonce(s_user);
