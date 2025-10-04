@@ -71,7 +71,7 @@ cd play-ai-token
 make
 ```
 
-Run tests by executing
+Run tests by executing,
 
 ```shell
 make ftest
