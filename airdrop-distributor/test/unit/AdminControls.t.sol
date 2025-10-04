@@ -4,12 +4,10 @@ pragma solidity ^0.8.20;
 import { BaseTest } from "@test/utils/BaseTest.sol";
 
 import { Ownable } from "@openzeppelin-contracts-5.3.0/access/Ownable.sol";
-import { AirdropDistributor } from "@src/AirdropDistributor.sol";
 import { IAirdropDistributor } from "@src/interfaces/IAirdropDistributor.sol";
 import { SanityChecks } from "@src/libraries/SanityChecks.sol";
 import { StakingVault } from "@test/mocks/StakingVault.sol";
 import { Token } from "@test/mocks/Token.sol";
-import { Test } from "forge-std-1.10.0/src/Test.sol";
 
 contract AirdropDistributorAdminControlsTest is BaseTest {
     function test_settingAirdropSignerSucceeds() external {

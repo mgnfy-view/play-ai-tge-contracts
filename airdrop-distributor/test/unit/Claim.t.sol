@@ -4,7 +4,6 @@ pragma solidity ^0.8.20;
 import { IAirdropDistributor } from "@src/interfaces/IAirdropDistributor.sol";
 
 import { SanityChecks } from "@src/libraries/SanityChecks.sol";
-import { StakingVault } from "@test/mocks/StakingVault.sol";
 import { BaseTest } from "@test/utils/BaseTest.sol";
 
 contract AirdropDistributorClaimTest is BaseTest {

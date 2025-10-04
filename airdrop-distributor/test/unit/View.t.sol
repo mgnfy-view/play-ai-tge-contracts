@@ -2,9 +2,7 @@
 pragma solidity ^0.8.20;
 
 import { StakingVault } from "@test/mocks/StakingVault.sol";
-import { Token } from "@test/mocks/Token.sol";
 import { BaseTest } from "@test/utils/BaseTest.sol";
-import { Test } from "forge-std-1.10.0/src/Test.sol";
 
 contract AirdropDistributorViewTest is BaseTest {
     function test_gettingAirdropTokenReturnsCorrectAddress() external view {
