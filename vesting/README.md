@@ -1,10 +1,10 @@
 <!-- PROJECT LOGO -->
 <br />
 <div align="center">
-  <h3 align="center">Airdrop Distributor</h3>
+  <h3 align="center">Vesting</h3>
 
   <p align="center">
-    EIP-712 signature-based airdrop distribution system with integrated staking
+    Milestone-based token vesting system with EIP-712 signature authorization
     <br />
     <a href="https://github.com/mgnfy-view/play-ai-token/issues/new?labels=bug&template=bug-report---.md">Report Bug</a>
     ·
@@ -38,7 +38,9 @@
 
 ## About The Project
 
-This repository contains the Airdrop Distributor smart contract for PlayAI's token generation event. The contract enables  claiming of airdrop tokens through EIP-712 signatures, allowing users to claim their allocated tokens without paying gas fees. The system uses an off-chain backend signer to authorize claims, providing flexibility in distribution logic while maintaining on-chain security. The distributor supports direct token claims or automatic staking into an ERC4626 vault, enabling users to immediately start earning yield on their airdrop allocation.
+This repository contains the Vesting smart contract for PlayAI's token distribution system. While users can claim a small portion of their airdrop tokens immediately through the AirdropDistributor, the majority of tokens are locked in this vesting contract. The contract manages a vesting schedule with milestone-based early unlocking capabilities.
+
+The vesting system uses EIP-712 signatures from a backend service that tracks user activity on the PlayAI platform. As users complete tasks and reach milestones, they can unlock portions of their vested tokens before the designated unlock period ends.
 
 ### Built With
 
@@ -59,13 +61,13 @@ Make sure you have git, make, rust, and foundry installed and configured on your
 Clone the repo,
 
 ```shell
-git clone https://github.com/mgnfy-view/play-ai-token.git
+git clone https://github.com/mgnfy-view/play-ai-tge-contracts.git
 ```
 
 cd into the sub-repo, install the necessary dependencies, and build the project,
 
 ```shell
-cd airdrop-distributor
+cd play-ai-tge-contracts/vesting
 make
 ```
 
@@ -79,13 +81,12 @@ That's it, you are good to go now!
 
 ### Deployment
 
-To deploy the distributor contract, first decide on these parameters:
+To deploy the vesting contract, first decide on these parameters:
 -   Owner
 -   Token address
--   Airdrop signer address
--   Staking vault
+-   Vesting signer address
 
-The PlayAI token and staking vault must be deployed and configured before deploying the distributor contract.
+The PlayAI token must be deployed and configured before deploying the vesting contract.
 
 Copy `.env.example` and rename it to `.env`,
 
@@ -96,13 +97,13 @@ cp .env.example .env
 Fill in the required parameters for deployment in the `.env` file. Then run the following command to simulate deployment locally,
 
 ```shell
-make simulate-airdrop-distributor-deployment
+make simulate-vesting-contract-deployment
 ```
 
 Run the following command to broadcast deployment,
 
 ```shell
-make deploy-airdrop-distributor
+make deploy-vesting-contract
 ```
 
 <!-- ROADMAP -->
