@@ -2,5 +2,4 @@
 @script/=script/
 @src/=src/
 @test/=test/
-forge-std-1.11.0/=dependencies/forge-std-1.11.0/
 forge-std-1.9.7/=dependencies/forge-std-1.9.7/
