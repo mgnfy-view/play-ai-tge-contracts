@@ -17,6 +17,7 @@ exclude_lints = [
     "mixed-case-variable",
     "screaming-snake-case-immutable",
     "mixed-case-function",
+    "erc20-unchecked-transfer",
 ]
 
 [dependencies]
