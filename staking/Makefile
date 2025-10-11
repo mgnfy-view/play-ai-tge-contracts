@@ -40,7 +40,7 @@ simulate-staking-rewards-manager-deployment :; forge script script/DeployStaking
 	--private-key $(PRIVATE_KEY) \
 	-vvvv
 
-deploy-staking-contract :; forge script script/DeployStakingRewardsManager.s.sol \
+deploy-staking-rewards-manager :; forge script script/DeployStakingRewardsManager.s.sol \
 	--rpc-url $(RPC_URL) \
 	--private-key $(PRIVATE_KEY) \
 	--verify \
