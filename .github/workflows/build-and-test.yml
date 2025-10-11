@@ -42,3 +42,8 @@ jobs:
           make
           make ftest
           
+      - name: Build and test staking subrepo
+        working-directory: staking
+        run: |
+          make
+          make ftest
