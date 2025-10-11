@@ -240,12 +240,8 @@ contract Staking is ERC4626, Ownable, Pausable, IStaking {
     }
 
     /// @dev Internal function to set the minimum stake amount.
-    /// Validates that the minimum stake amount is non-zero and emits an
-    /// event.
     /// @param _minStakeAmount New minimum stake amount.
     function _setMinStakeAmount(uint256 _minStakeAmount) internal {
-        _minStakeAmount.requireNotValueZero();
-
         s_minStakeAmount = _minStakeAmount;
 
         emit MinStakeAmountSet(_minStakeAmount);
