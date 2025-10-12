@@ -11,7 +11,7 @@ import { Token } from "@test/mocks/Token.sol";
 import { BaseTest } from "@test/utils/BaseTest.sol";
 
 contract StakingAdminControlsTest is BaseTest {
-    function test_ownerCanSetUnstakingPeriod() public {
+    function test_ownerCanSetUnstakingPeriod() external {
         uint256 newUnstakingPeriod = 14 days;
 
         vm.prank(s_owner);
@@ -20,7 +20,7 @@ contract StakingAdminControlsTest is BaseTest {
         assertEq(s_staking.getUnstakingPeriod(), newUnstakingPeriod);
     }
 
-    function test_setUnstakingPeriodEmitsUnstakingPeriodSetEvent() public {
+    function test_setUnstakingPeriodEmitsUnstakingPeriodSetEvent() external {
         uint256 newUnstakingPeriod = 14 days;
 
         vm.expectEmit(true, true, true, true);
@@ -30,7 +30,7 @@ contract StakingAdminControlsTest is BaseTest {
         s_staking.setUnstakingPeriod(newUnstakingPeriod);
     }
 
-    function test_setUnstakingPeriodRevertsIfCalledByNonOwner() public {
+    function test_setUnstakingPeriodRevertsIfCalledByNonOwner() external {
         uint256 newUnstakingPeriod = 14 days;
 
         vm.prank(s_staker);
@@ -38,13 +38,13 @@ contract StakingAdminControlsTest is BaseTest {
         s_staking.setUnstakingPeriod(newUnstakingPeriod);
     }
 
-    function test_setUnstakingPeriodRevertsIfNewUnstakingPeriodIsZero() public {
+    function test_setUnstakingPeriodRevertsIfNewUnstakingPeriodIsZero() external {
         vm.prank(s_owner);
         vm.expectRevert(SanityChecks.SanityChecks__ValueZero.selector);
         s_staking.setUnstakingPeriod(0);
     }
 
-    function test_ownerCanSetMinStakeAmount() public {
+    function test_ownerCanSetMinStakeAmount() external {
         uint256 newMinStakeAmount = 100e18;
 
         vm.prank(s_owner);
@@ -53,7 +53,7 @@ contract StakingAdminControlsTest is BaseTest {
         assertEq(s_staking.getMinStakeAmount(), newMinStakeAmount);
     }
 
-    function test_setMinStakeAmountEmitsMinStakeAmountSetEvent() public {
+    function test_setMinStakeAmountEmitsMinStakeAmountSetEvent() external {
         uint256 newMinStakeAmount = 100e18;
 
         vm.expectEmit(true, true, true, true);
@@ -63,7 +63,7 @@ contract StakingAdminControlsTest is BaseTest {
         s_staking.setMinStakeAmount(newMinStakeAmount);
     }
 
-    function test_setMinStakeAmountRevertsIfCalledByNonOwner() public {
+    function test_setMinStakeAmountRevertsIfCalledByNonOwner() external {
         uint256 newMinStakeAmount = 100e18;
 
         vm.prank(s_staker);
@@ -71,7 +71,7 @@ contract StakingAdminControlsTest is BaseTest {
         s_staking.setMinStakeAmount(newMinStakeAmount);
     }
 
-    function test_ownerCanPauseContract() public {
+    function test_ownerCanPauseContract() external {
         assertFalse(s_staking.paused());
 
         vm.prank(s_owner);
@@ -80,13 +80,13 @@ contract StakingAdminControlsTest is BaseTest {
         assertTrue(s_staking.paused());
     }
 
-    function test_pauseRevertsIfCalledByNonOwner() public {
+    function test_pauseRevertsIfCalledByNonOwner() external {
         vm.prank(s_staker);
         vm.expectRevert(abi.encodeWithSelector(Ownable.OwnableUnauthorizedAccount.selector, s_staker));
         s_staking.pause();
     }
 
-    function test_ownerCanUnpauseContract() public {
+    function test_ownerCanUnpauseContract() external {
         vm.prank(s_owner);
         s_staking.pause();
         assertTrue(s_staking.paused());
@@ -96,7 +96,7 @@ contract StakingAdminControlsTest is BaseTest {
         assertFalse(s_staking.paused());
     }
 
-    function test_unpauseRevertsIfCalledByNonOwner() public {
+    function test_unpauseRevertsIfCalledByNonOwner() external {
         vm.prank(s_owner);
         s_staking.pause();
 
@@ -105,7 +105,7 @@ contract StakingAdminControlsTest is BaseTest {
         s_staking.unpause();
     }
 
-    function test_adminFunctionsWorkCorrectlyWhenContractIsPaused() public {
+    function test_adminFunctionsWorkCorrectlyWhenContractIsPaused() external {
         vm.startPrank(s_owner);
 
         s_staking.pause();

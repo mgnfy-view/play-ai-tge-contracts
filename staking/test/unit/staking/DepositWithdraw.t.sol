@@ -31,7 +31,7 @@ contract StakingDepositWithdrawTest is BaseTest {
         s_token.approve(address(s_staking), type(uint256).max);
     }
 
-    function test_depositSucceedsWithValidAmount() public {
+    function test_depositSucceedsWithValidAmount() external {
         vm.prank(s_staker);
         uint256 shares = s_staking.deposit(s_depositAmount, s_staker);
 
@@ -42,7 +42,7 @@ contract StakingDepositWithdrawTest is BaseTest {
         assertEq(s_staking.totalSupply(), s_depositAmount);
     }
 
-    function test_depositRevertsIfAmountIsLessThanMinStakeAmount() public {
+    function test_depositRevertsIfAmountIsLessThanMinStakeAmount() external {
         uint256 minStakeAmount = 100e18;
         uint256 depositAmount = 50e18;
 
@@ -58,7 +58,7 @@ contract StakingDepositWithdrawTest is BaseTest {
         s_staking.deposit(depositAmount, s_staker);
     }
 
-    function test_depositRevertsIfContractIsPaused() public {
+    function test_depositRevertsIfContractIsPaused() external {
         vm.prank(s_owner);
         s_staking.pause();
 
@@ -67,7 +67,7 @@ contract StakingDepositWithdrawTest is BaseTest {
         s_staking.deposit(s_depositAmount, s_staker);
     }
 
-    function test_mintSucceedsWithValidShares() public {
+    function test_mintSucceedsWithValidShares() external {
         vm.prank(s_staker);
         uint256 assets = s_staking.mint(s_mintShares, s_staker);
 
@@ -76,7 +76,7 @@ contract StakingDepositWithdrawTest is BaseTest {
         assertEq(s_token.balanceOf(address(s_staking)), s_mintShares);
     }
 
-    function test_mintRevertsIfAssetsRequiredAreLessThanMinStakeAmount() public {
+    function test_mintRevertsIfAssetsRequiredAreLessThanMinStakeAmount() external {
         uint256 minStakeAmount = 100e18;
         uint256 depositAmount = 50e18;
 
@@ -92,7 +92,7 @@ contract StakingDepositWithdrawTest is BaseTest {
         s_staking.mint(depositAmount, s_staker);
     }
 
-    function test_mintRevertsIfContractIsPaused() public {
+    function test_mintRevertsIfContractIsPaused() external {
         vm.prank(s_owner);
         s_staking.pause();
 
@@ -101,7 +101,7 @@ contract StakingDepositWithdrawTest is BaseTest {
         s_staking.mint(s_mintShares, s_staker);
     }
 
-    function test_withdrawRevertsWithUseInitiateUnstakeError() public {
+    function test_withdrawRevertsWithUseInitiateUnstakeError() external {
         vm.prank(s_staker);
         s_staking.deposit(s_depositAmount, s_staker);
 
@@ -110,7 +110,7 @@ contract StakingDepositWithdrawTest is BaseTest {
         s_staking.withdraw(100e18, s_staker, s_staker);
     }
 
-    function test_redeemRevertsWithUseInitiateUnstakeError() public {
+    function test_redeemRevertsWithUseInitiateUnstakeError() external {
         vm.prank(s_staker);
         s_staking.deposit(s_depositAmount, s_staker);
 
@@ -119,7 +119,7 @@ contract StakingDepositWithdrawTest is BaseTest {
         s_staking.redeem(100e18, s_staker, s_staker);
     }
 
-    function test_initiateUnstakeSucceedsWithValidShares() public {
+    function test_initiateUnstakeSucceedsWithValidShares() external {
         vm.prank(s_staker);
         s_staking.deposit(s_depositAmount, s_staker);
 
@@ -141,7 +141,7 @@ contract StakingDepositWithdrawTest is BaseTest {
         assertEq(s_staking.getCurrentUnstakingRequestId(s_staker), 1);
     }
 
-    function test_initiateUnstakeEmitsUnstakeInitiatedEvent() public {
+    function test_initiateUnstakeEmitsUnstakeInitiatedEvent() external {
         vm.prank(s_staker);
         s_staking.deposit(s_depositAmount, s_staker);
 
@@ -155,7 +155,7 @@ contract StakingDepositWithdrawTest is BaseTest {
         s_staking.initiateUnstake(sharesToUnstake);
     }
 
-    function test_initiateUnstakeRevertsIfSharesIsZero() public {
+    function test_initiateUnstakeRevertsIfSharesIsZero() external {
         vm.prank(s_staker);
         s_staking.deposit(s_depositAmount, s_staker);
 
@@ -164,7 +164,7 @@ contract StakingDepositWithdrawTest is BaseTest {
         s_staking.initiateUnstake(0);
     }
 
-    function test_initiateUnstakeRevertsIfContractIsPaused() public {
+    function test_initiateUnstakeRevertsIfContractIsPaused() external {
         vm.prank(s_staker);
         s_staking.deposit(s_depositAmount, s_staker);
 
@@ -176,7 +176,7 @@ contract StakingDepositWithdrawTest is BaseTest {
         s_staking.initiateUnstake(100e18);
     }
 
-    function test_completeUnstakeSucceedsAfterUnstakingPeriod() public {
+    function test_completeUnstakeSucceedsAfterUnstakingPeriod() external {
         vm.prank(s_staker);
         s_staking.deposit(s_depositAmount, s_staker);
 
@@ -200,7 +200,7 @@ contract StakingDepositWithdrawTest is BaseTest {
         assertEq(s_staking.totalSupply(), s_depositAmount - sharesToUnstake);
     }
 
-    function test_completeUnstakeEmitsUnstakeCompletedEvent() public {
+    function test_completeUnstakeEmitsUnstakeCompletedEvent() external {
         vm.prank(s_staker);
         s_staking.deposit(s_depositAmount, s_staker);
 
@@ -217,7 +217,7 @@ contract StakingDepositWithdrawTest is BaseTest {
         s_staking.completeUnstake(1);
     }
 
-    function test_completeUnstakeRevertsIfUnstakingPeriodNotElapsed() public {
+    function test_completeUnstakeRevertsIfUnstakingPeriodNotElapsed() external {
         vm.prank(s_staker);
         s_staking.deposit(s_depositAmount, s_staker);
 
@@ -234,13 +234,13 @@ contract StakingDepositWithdrawTest is BaseTest {
         s_staking.completeUnstake(1);
     }
 
-    function test_completeUnstakeRevertsIfRequestDoesNotExist() public {
+    function test_completeUnstakeRevertsIfRequestDoesNotExist() external {
         vm.prank(s_staker);
         vm.expectRevert(abi.encodeWithSelector(IStaking.Staking__InvalidUnstakingRequestId.selector, 1, 0));
         s_staking.completeUnstake(1);
     }
 
-    function test_completeUnstakeRevertsIfRequestAlreadyFulfilled() public {
+    function test_completeUnstakeRevertsIfRequestAlreadyFulfilled() external {
         vm.prank(s_staker);
         s_staking.deposit(s_depositAmount, s_staker);
 
@@ -261,7 +261,7 @@ contract StakingDepositWithdrawTest is BaseTest {
         s_staking.completeUnstake(1);
     }
 
-    function test_completeUnstakeRevertsIfRequestWasCancelled() public {
+    function test_completeUnstakeRevertsIfRequestWasCancelled() external {
         vm.prank(s_staker);
         s_staking.deposit(s_depositAmount, s_staker);
 
@@ -278,7 +278,7 @@ contract StakingDepositWithdrawTest is BaseTest {
         s_staking.completeUnstake(1);
     }
 
-    function test_completeUnstakeRevertsIfContractIsPaused() public {
+    function test_completeUnstakeRevertsIfContractIsPaused() external {
         vm.prank(s_staker);
         s_staking.deposit(s_depositAmount, s_staker);
 
@@ -295,7 +295,7 @@ contract StakingDepositWithdrawTest is BaseTest {
         s_staking.completeUnstake(1);
     }
 
-    function test_cancelUnstakeSucceedsBeforeUnstakingPeriod() public {
+    function test_cancelUnstakeSucceedsBeforeUnstakingPeriod() external {
         vm.prank(s_staker);
         s_staking.deposit(s_depositAmount, s_staker);
 
@@ -313,7 +313,7 @@ contract StakingDepositWithdrawTest is BaseTest {
         assertTrue(request.cancelled);
     }
 
-    function test_cancelUnstakeEmitsUnstakeCancelledEvent() public {
+    function test_cancelUnstakeEmitsUnstakeCancelledEvent() external {
         vm.prank(s_staker);
         s_staking.deposit(s_depositAmount, s_staker);
 
@@ -328,7 +328,7 @@ contract StakingDepositWithdrawTest is BaseTest {
         s_staking.cancelUnstake(1);
     }
 
-    function test_cancelUnstakeSucceedsAfterUnstakingPeriod() public {
+    function test_cancelUnstakeSucceedsAfterUnstakingPeriod() external {
         vm.prank(s_staker);
         s_staking.deposit(s_depositAmount, s_staker);
 
@@ -344,13 +344,13 @@ contract StakingDepositWithdrawTest is BaseTest {
         assertEq(s_staking.balanceOf(s_staker), s_depositAmount);
     }
 
-    function test_cancelUnstakeRevertsIfRequestDoesNotExist() public {
+    function test_cancelUnstakeRevertsIfRequestDoesNotExist() external {
         vm.prank(s_staker);
         vm.expectRevert(abi.encodeWithSelector(IStaking.Staking__InvalidUnstakingRequestId.selector, 1, 0));
         s_staking.cancelUnstake(1);
     }
 
-    function test_cancelUnstakeRevertsIfRequestAlreadyFulfilled() public {
+    function test_cancelUnstakeRevertsIfRequestAlreadyFulfilled() external {
         vm.prank(s_staker);
         s_staking.deposit(s_depositAmount, s_staker);
 
@@ -371,7 +371,7 @@ contract StakingDepositWithdrawTest is BaseTest {
         s_staking.cancelUnstake(1);
     }
 
-    function test_cancelUnstakeRevertsIfRequestAlreadyCancelled() public {
+    function test_cancelUnstakeRevertsIfRequestAlreadyCancelled() external {
         vm.prank(s_staker);
         s_staking.deposit(s_depositAmount, s_staker);
 
@@ -386,7 +386,7 @@ contract StakingDepositWithdrawTest is BaseTest {
         s_staking.cancelUnstake(1);
     }
 
-    function test_cancelUnstakeRevertsIfContractIsPaused() public {
+    function test_cancelUnstakeRevertsIfContractIsPaused() external {
         vm.prank(s_staker);
         s_staking.deposit(s_depositAmount, s_staker);
 
@@ -401,7 +401,7 @@ contract StakingDepositWithdrawTest is BaseTest {
         s_staking.cancelUnstake(1);
     }
 
-    function test_transferRevertsWhenContractIsPaused() public {
+    function test_transferRevertsWhenContractIsPaused() external {
         vm.prank(s_staker);
         s_staking.deposit(s_depositAmount, s_staker);
 
@@ -415,7 +415,7 @@ contract StakingDepositWithdrawTest is BaseTest {
         s_staking.transfer(recipient, 100e18);
     }
 
-    function test_transferFromRevertsWhenContractIsPaused() public {
+    function test_transferFromRevertsWhenContractIsPaused() external {
         vm.prank(s_staker);
         s_staking.deposit(s_depositAmount, s_staker);
 

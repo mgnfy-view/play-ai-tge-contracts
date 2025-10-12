@@ -24,19 +24,19 @@ contract StakingViewFunctionsTest is BaseTest {
         s_token.approve(address(s_staking), type(uint256).max);
     }
 
-    function test_getMinStakeAmountReturnsCorrectValueAfterInitialization() public view {
+    function test_getMinStakeAmountReturnsCorrectValueAfterInitialization() external view {
         assertEq(s_staking.getMinStakeAmount(), s_minStakeAmount);
     }
 
-    function test_getUnstakingPeriodReturnsCorrectValueAfterInitialization() public view {
+    function test_getUnstakingPeriodReturnsCorrectValueAfterInitialization() external view {
         assertEq(s_staking.getUnstakingPeriod(), s_unstakingPeriod);
     }
 
-    function test_getCurrentUnstakingRequestIdReturnsZeroForNewUser() public view {
+    function test_getCurrentUnstakingRequestIdReturnsZeroForNewUser() external view {
         assertEq(s_staking.getCurrentUnstakingRequestId(s_staker), 0);
     }
 
-    function test_getCurrentUnstakingRequestIdReturnsCorrectValueAfterSingleRequest() public {
+    function test_getCurrentUnstakingRequestIdReturnsCorrectValueAfterSingleRequest() external {
         vm.prank(s_staker);
         s_staking.deposit(s_depositAmount, s_staker);
 
@@ -46,7 +46,7 @@ contract StakingViewFunctionsTest is BaseTest {
         assertEq(s_staking.getCurrentUnstakingRequestId(s_staker), 1);
     }
 
-    function test_getUnstakingrequestReturnsEmptyStructForNonExistentRequest() public view {
+    function test_getUnstakingrequestReturnsEmptyStructForNonExistentRequest() external view {
         IStaking.UnstakingRequest memory request = s_staking.getUnstakingrequest(s_staker, 1);
 
         assertEq(request.shares, 0);
@@ -55,7 +55,7 @@ contract StakingViewFunctionsTest is BaseTest {
         assertFalse(request.cancelled);
     }
 
-    function test_getUnstakingrequestReturnsCorrectDataAfterInitiation() public {
+    function test_getUnstakingrequestReturnsCorrectDataAfterInitiation() external {
         vm.prank(s_staker);
         s_staking.deposit(s_depositAmount, s_staker);
 
@@ -73,11 +73,11 @@ contract StakingViewFunctionsTest is BaseTest {
         assertFalse(request.cancelled);
     }
 
-    function test_maxWithdrawAlwaysReturnsZero() public view {
+    function test_maxWithdrawAlwaysReturnsZero() external view {
         assertEq(s_staking.maxWithdraw(s_staker), 0);
     }
 
-    function test_maxRedeemAlwaysReturnsZero() public view {
+    function test_maxRedeemAlwaysReturnsZero() external view {
         assertEq(s_staking.maxRedeem(s_staker), 0);
     }
 }

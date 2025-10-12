@@ -112,8 +112,6 @@ contract StakingRewardsManager is Ownable, IStakingRewardsManager {
     /// public function allows permissionless distribution, ensuring rewards
     /// flow even if the owner is unavailable.
     function distributeYield() external {
-        _checkOwner();
-
         _distributeYield();
     }
 
