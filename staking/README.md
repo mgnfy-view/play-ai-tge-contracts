@@ -4,7 +4,7 @@
   <h3 align="center">Staking</h3>
 
   <p align="center">
-    EIP-712 signature-based airdrop distribution system with integrated staking
+    ERC4626-based staking vault with time-locked withdrawals and gradual rewards distribution
     <br />
     <a href="https://github.com/mgnfy-view/play-ai-token/issues/new?labels=bug&template=bug-report---.md">Report Bug</a>
     ·
@@ -38,7 +38,11 @@
 
 ## About The Project
 
-This repository contains the Airdrop Distributor smart contract for PlayAI's token generation event. The contract enables  claiming of airdrop tokens through EIP-712 signatures, allowing users to claim their allocated tokens without paying gas fees. The system uses an off-chain backend signer to authorize claims, providing flexibility in distribution logic while maintaining on-chain security. The distributor supports direct token claims or automatic staking into an ERC4626 vault, enabling users to immediately start earning yield on their airdrop allocation.
+This repository contains a sophisticated staking system designed to prevent front-running attacks and ensure fair yield distribution. The system consists of two main contracts:
+
+- Staking Contract: An ERC4626 tokenized vault that implements a time-locked withdrawal mechanism. Users deposit tokens to receive shares, but must initiate an unstaking request and wait through a configurable period before withdrawing their assets.
+
+- StakingRewardsManager Contract: Manages the gradual distribution of staking rewards to prevent manipulation. Instead of distributing all rewards at once (which could be front-run), it distributes yield in segments over time.
 
 ### Built With
 
@@ -79,13 +83,23 @@ That's it, you are good to go now!
 
 ### Deployment
 
-To deploy the distributor contract, first decide on these parameters:
--   Owner
--   Token address
--   Airdrop signer address
--   Staking vault
+#### Deploy Staking Contract
 
-The PlayAI token and staking vault must be deployed and configured before deploying the distributor contract.
+To deploy the staking contract, configure these parameters:
+
+- Initial owner address
+- Staking token address
+- Vault name (e.g., "Staked TOKEN")
+- Vault symbol (e.g., "sTOKEN")
+- Unstaking period (in seconds, e.g., 7 days = 604800)
+- Minimum stake amount (in wei, can be 0)
+
+#### Deploy StakingRewardsManager Contract
+
+To deploy the staking rewards manager contract, configure:
+
+- Initial owner address
+- Staking vault address (deployed in previous step)
 
 Copy `.env.example` and rename it to `.env`,
 
@@ -93,16 +107,39 @@ Copy `.env.example` and rename it to `.env`,
 cp .env.example .env
 ```
 
-Fill in the required parameters for deployment in the `.env` file. Then run the following command to simulate deployment locally,
+Fill in the required parameters in the `.env` file,
 
 ```shell
-make simulate-airdrop-distributor-deployment
+# Base env vars 
+export PRIVATE_KEY=
+export RPC_URL=
+export VERIFIER_URL=
+export ETHERSCAN_API_KEY=
+export OWNER=
+
+# Env vars for staking contract deployment
+export TOKEN=
+export NAME=
+export SYMBOL=
+export UNSTAKING_PERIOD=
+export MIN_STAKE_AMOUNT=
+
+# Env vars for staking rewards manager contract deployment
+export STAKING_VAULT=
 ```
 
-Run the following command to broadcast deployment,
+Simulate deployment locally,
 
 ```shell
-make deploy-airdrop-distributor
+make simulate-staking-contract-deployment
+make simulate-rewards-manager-deployment
+```
+
+Broadcast deployment,
+
+```shell
+make deploy-staking-contract
+make deploy-rewards-manager
 ```
 
 <!-- ROADMAP -->
