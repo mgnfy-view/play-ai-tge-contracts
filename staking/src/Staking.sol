@@ -259,6 +259,26 @@ contract Staking is ERC4626, Ownable, Pausable, IStaking {
         super._update(_from, _to, _value);
     }
 
+    /// @notice Returns the maximum amount of assets that can be deposited.
+    /// @dev Returns 0 when contract is paused.
+    /// @param _user The user depositing tokens.
+    /// @return uint256 Maximum deposit amount.
+    function maxDeposit(address _user) public view override returns (uint256) {
+        if (paused()) return 0;
+
+        return super.maxDeposit(_user);
+    }
+
+    /// @notice Returns the maximum amount of shares that can be minted.
+    /// @dev Returns 0 when contract is paused.
+    /// @param _user The user to mint shares to.
+    /// @return uint256 Maximum mintable shares.
+    function maxMint(address _user) public view override returns (uint256) {
+        if (paused()) return 0;
+
+        return super.maxMint(_user);
+    }
+
     /// @notice Returns the maximum amount of assets that can be withdrawn.
     /// @dev Always returns 0 as direct withdrawals are disabled.
     /// @return uint256 Maximum withdrawable amount (always 0).
