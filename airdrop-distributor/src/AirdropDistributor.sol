@@ -56,6 +56,9 @@ contract AirdropDistributor is Ownable, EIP712, IAirdropDistributor {
         _airdropToken.requireNotAddressZero();
         _airdropSigner.requireNotAddressZero();
         _stakingVault.requireNotAddressZero();
+        if (IERC4626(_stakingVault).asset() != address(_airdropToken)) {
+            revert AirdropDistributor__UnsupportedStakingVault();
+        }
 
         i_airdropToken = IERC20(_airdropToken);
         s_airdropSigner = _airdropSigner;
