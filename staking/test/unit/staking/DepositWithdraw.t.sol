@@ -158,6 +158,24 @@ contract StakingDepositWithdrawTest is BaseTest {
         s_staking.initiateUnstake(0);
     }
 
+    function test_initiateUnstakeRevertsIfFinalShareBBalanceIsLessThanMinStakeAmount() external {
+        uint256 minStakeAmount = s_depositAmount;
+
+        vm.prank(s_owner);
+        s_staking.setMinStakeAmount(minStakeAmount);
+
+        vm.prank(s_staker);
+        s_staking.deposit(s_depositAmount, s_staker);
+
+        vm.prank(s_staker);
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                IStaking.Staking__MinStakeAmountBreached.selector, s_depositAmount - minStakeAmount + 1
+            )
+        );
+        s_staking.initiateUnstake(minStakeAmount - 1);
+    }
+
     function test_initiateUnstakeRevertsIfContractIsPaused() external {
         vm.prank(s_staker);
         s_staking.deposit(s_depositAmount, s_staker);

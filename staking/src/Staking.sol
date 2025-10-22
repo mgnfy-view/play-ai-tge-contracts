@@ -156,6 +156,11 @@ contract Staking is ERC4626, Ownable, Pausable, IStaking {
         _requireNotPaused();
         _shares.requireNotValueZero();
 
+        uint256 remainingAmountAfterUnstake = convertToAssets(balanceOf(msg.sender) - _shares);
+        if (remainingAmountAfterUnstake != 0 && remainingAmountAfterUnstake < s_minStakeAmount) {
+            revert Staking__MinStakeAmountBreached(remainingAmountAfterUnstake);
+        }
+
         uint256 unstakingRequestId = ++s_currentUnstakingRequestId[msg.sender];
         uint256 unlockTimestamp = block.timestamp + s_unstakingPeriod;
 

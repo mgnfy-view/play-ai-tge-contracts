@@ -39,6 +39,7 @@ interface IStaking {
     error Staking__UnstakingRequestCancelled(uint256 _unstakingRequestId);
     error Staking__UnstakingPeriodNotElapsed();
     error Staking__InvalidUnstakingRequestId(uint256 _unstakingRequestId, uint256 _currentUnstakingRequestId);
+    error Staking__MinStakeAmountBreached(uint256 _remainingAmountAfterUnstake);
 
     function setUnstakingPeriod(uint256 _unstakingPeriod) external;
     function setMinStakeAmount(uint256 _minStakeAmount) external;
