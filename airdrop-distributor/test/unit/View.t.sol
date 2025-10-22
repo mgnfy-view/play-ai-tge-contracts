@@ -50,7 +50,7 @@ contract AirdropDistributorViewTest is BaseTest {
         bytes memory signature = _getClaimSignature(s_user, amount, nonceBefore, deadline);
 
         vm.prank(s_user);
-        s_distributor.claim(amount, deadline, signature, false);
+        s_distributor.claim(s_user, amount, deadline, signature, false);
 
         uint256 nonceAfter = s_distributor.getNextNonce(s_user);
         assertEq(nonceAfter, nonceBefore + 1);

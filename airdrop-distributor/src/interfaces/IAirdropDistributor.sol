@@ -24,7 +24,7 @@ interface IAirdropDistributor {
     function setAirdropSigner(address _newAirdropSigner) external;
     function setStakingVault(address _newStakingVault) external;
     function withdrawTokens(address _token, uint256 _amount) external;
-    function claim(uint256 _amount, uint256 _deadline, bytes memory _signature, bool _stake) external;
+    function claim(address _user, uint256 _amount, uint256 _deadline, bytes memory _signature, bool _stake) external;
 
     function getAirdropToken() external view returns (address);
     function getAirdropSigner() external view returns (address);

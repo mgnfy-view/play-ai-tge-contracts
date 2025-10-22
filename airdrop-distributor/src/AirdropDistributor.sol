@@ -110,17 +110,19 @@ contract AirdropDistributor is Ownable, EIP712, IAirdropDistributor {
 
     /// @notice Claims airdrop tokens using a valid signature.
     /// @dev Verifies EIP-712 signature and distributes tokens or stakes them.
+    /// @param _user The airdrop recipient.
     /// @param _amount Amount of tokens authorized in the signature.
     /// @param _deadline Expiration timestamp for the signature.
     /// @param _signature EIP-712 signature from authorized signer.
     /// @param _stake If true, deposits tokens directly to staking vault.
-    function claim(uint256 _amount, uint256 _deadline, bytes memory _signature, bool _stake) external {
+    function claim(address _user, uint256 _amount, uint256 _deadline, bytes memory _signature, bool _stake) external {
+        _user.requireNotAddressZero();
         _amount.requireNotValueZero();
         bytes(_signature).length.requireNotValueZero();
         _beforeDeadline(_deadline);
 
-        uint256 nonce = ++s_nonces[msg.sender];
-        bytes32 messageHash = getClaimStructHash(msg.sender, _amount, nonce, _deadline);
+        uint256 nonce = ++s_nonces[_user];
+        bytes32 messageHash = getClaimStructHash(_user, _amount, nonce, _deadline);
         address signer = messageHash.recover(_signature);
 
         if (signer != s_airdropSigner) {
@@ -129,12 +131,12 @@ contract AirdropDistributor is Ownable, EIP712, IAirdropDistributor {
 
         if (_stake) {
             i_airdropToken.approve(address(s_stakingVault), _amount);
-            s_stakingVault.deposit(_amount, msg.sender);
+            s_stakingVault.deposit(_amount, _user);
         } else {
-            i_airdropToken.safeTransfer(msg.sender, _amount);
+            i_airdropToken.safeTransfer(_user, _amount);
         }
 
-        emit Claimed(msg.sender, _amount, _deadline, nonce, _signature, _stake);
+        emit Claimed(_user, _amount, _deadline, nonce, _signature, _stake);
     }
 
     /// @dev Validates that deadline has not passed. Reverts if current timestamp exceeds deadline.
