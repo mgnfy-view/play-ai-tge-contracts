@@ -25,7 +25,7 @@ contract Vesting is Ownable, EIP712, IVesting {
     /// @notice EIP-712 type hash for unlock signatures
     /// @dev Keccak256 hash of "Unlock(address user,uint256 amount,uint256 nonce,uint256 deadline)"
     bytes32 internal constant UNLOCK_TYPE_HASH =
-        keccak256(bytes("Unlock(address user,uint256 amount,uint256 nonce,uint256 deadline)"));
+        keccak256(bytes("Unlock(address user,bytes32 metadataHash,uint256 amount,uint256 nonce,uint256 deadline)"));
 
     /// @notice The PlayAI token being vested
     /// @dev Immutable to prevent token switching after deployment
