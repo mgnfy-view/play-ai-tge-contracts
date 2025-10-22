@@ -147,6 +147,9 @@ contract StakingRewardsManager is Ownable, IStakingRewardsManager {
     /// @param _stakingVault Address of the staking vault.
     function _setStakingVault(address _stakingVault) internal {
         _stakingVault.requireNotAddressZero();
+        if (address(s_stakingVault) != address(0) && IERC4626(_stakingVault).asset() != s_stakingVault.asset()) {
+            revert StakingRewardsManager__InvalidStakingVault(_stakingVault);
+        }
 
         s_stakingVault = IERC4626(_stakingVault);
 

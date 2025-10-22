@@ -47,6 +47,7 @@ interface IStakingRewardsManager {
     error StakingRewardsManager__DistributionCompleted(
         uint256 _currentSegment, uint256 _lastDistributionSegmentTimestamp
     );
+    error StakingRewardsManager__InvalidStakingVault(address _stakingVault);
 
     function setStakingVault(address _stakingVault) external;
     function withdraw(address _token, address _recipient, uint256 _amount) external;

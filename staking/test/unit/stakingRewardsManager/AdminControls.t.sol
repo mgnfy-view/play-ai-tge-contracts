@@ -41,7 +41,7 @@ contract StakingRewardsManagerAdminControlsTest is BaseTest {
     }
 
     function test_ownerCanSetStakingVault() external {
-        address newVault = makeAddr("newVault");
+        address newVault = address(new Staking(s_owner, address(s_token), "NewVault", "NV", 7 days, 0));
 
         vm.prank(s_owner);
         s_stakingRewardsManager.setStakingVault(newVault);
@@ -50,7 +50,7 @@ contract StakingRewardsManagerAdminControlsTest is BaseTest {
     }
 
     function test_setStakingVaultEmitsStakingVaultSetEvent() external {
-        address newVault = makeAddr("newVault");
+        address newVault = address(new Staking(s_owner, address(s_token), "NewVault", "NV", 7 days, 0));
 
         vm.expectEmit(true, true, true, true);
         emit IStakingRewardsManager.StakingVaultSet(newVault);
@@ -71,6 +71,16 @@ contract StakingRewardsManagerAdminControlsTest is BaseTest {
         vm.prank(s_owner);
         vm.expectRevert(SanityChecks.SanityChecks__AddressZero.selector);
         s_stakingRewardsManager.setStakingVault(address(0));
+    }
+
+    function test_setStakingVaultRevertsIfNewVaultHasDifferentStakingAsset() external {
+        address newVault = address(new Staking(s_owner, makeAddr("unsupportedToken"), "NewVault", "NV", 7 days, 0));
+
+        vm.prank(s_owner);
+        vm.expectRevert(
+            abi.encodeWithSelector(IStakingRewardsManager.StakingRewardsManager__InvalidStakingVault.selector, newVault)
+        );
+        s_stakingRewardsManager.setStakingVault(newVault);
     }
 
     function test_ownerCanWithdrawTokens() external {
