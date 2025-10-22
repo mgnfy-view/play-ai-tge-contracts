@@ -1,17 +1,11 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.20;
 
-import { IERC20 } from "@openzeppelin-contracts-5.3.0/token/ERC20/IERC20.sol";
-
 import { Pausable } from "@openzeppelin-contracts-5.3.0/utils/Pausable.sol";
-import { Test } from "forge-std-1.9.7/src/Test.sol";
 
 import { IStaking } from "@src/interfaces/IStaking.sol";
 
-import { Staking } from "@src/Staking.sol";
-
 import { SanityChecks } from "@src/libraries/SanityChecks.sol";
-import { Token } from "@test/mocks/Token.sol";
 import { BaseTest } from "@test/utils/BaseTest.sol";
 
 contract StakingDepositWithdrawTest is BaseTest {

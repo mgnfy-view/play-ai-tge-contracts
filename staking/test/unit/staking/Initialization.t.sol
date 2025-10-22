@@ -5,7 +5,6 @@ import { IStaking } from "@src/interfaces/IStaking.sol";
 
 import { Staking } from "@src/Staking.sol";
 import { SanityChecks } from "@src/libraries/SanityChecks.sol";
-import { Token } from "@test/mocks/Token.sol";
 import { BaseTest } from "@test/utils/BaseTest.sol";
 
 contract StakingInitializationTest is BaseTest {

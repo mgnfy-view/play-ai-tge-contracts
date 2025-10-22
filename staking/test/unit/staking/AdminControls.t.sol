@@ -5,9 +5,7 @@ import { Ownable } from "@openzeppelin-contracts-5.3.0/access/Ownable.sol";
 
 import { IStaking } from "@src/interfaces/IStaking.sol";
 
-import { Staking } from "@src/Staking.sol";
 import { SanityChecks } from "@src/libraries/SanityChecks.sol";
-import { Token } from "@test/mocks/Token.sol";
 import { BaseTest } from "@test/utils/BaseTest.sol";
 
 contract StakingAdminControlsTest is BaseTest {
