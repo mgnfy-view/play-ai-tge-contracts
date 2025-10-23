@@ -24,9 +24,9 @@ contract AirdropDistributor is Ownable, EIP712, IAirdropDistributor {
     using SanityChecks for uint256;
 
     /// @dev EIP-712 type hash for claim signatures. Keccak256 hash of
-    /// "Claim(address user,uint256 amount,uint256 nonce,uint256 deadline)".
+    /// "Claim(address user,uint256 amount,uint256 nonce,uint256 deadline,bool stake)".
     bytes32 internal constant CLAIM_TYPE_HASH =
-        keccak256(bytes("Claim(address user,uint256 amount,uint256 nonce,uint256 deadline)"));
+        keccak256(bytes("Claim(address user,uint256 amount,uint256 nonce,uint256 deadline,bool stake)"));
 
     /// @dev The ERC20 token being distributed in the airdrop.
     IERC20 internal immutable i_airdropToken;
