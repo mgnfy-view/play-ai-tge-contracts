@@ -125,7 +125,7 @@ contract AirdropDistributor is Ownable, EIP712, IAirdropDistributor {
         _beforeDeadline(_deadline);
 
         uint256 nonce = ++s_nonces[_user];
-        bytes32 messageHash = getClaimStructHash(_user, _amount, nonce, _deadline);
+        bytes32 messageHash = getClaimStructHash(_user, _amount, nonce, _deadline, _stake);
         address signer = messageHash.recover(_signature);
 
         if (signer != s_airdropSigner) {
@@ -178,19 +178,21 @@ contract AirdropDistributor is Ownable, EIP712, IAirdropDistributor {
     /// @param _amount Amount of tokens in the claim.
     /// @param _nonce Nonce for replay protection.
     /// @param _deadline Expiration timestamp for the claim.
+    /// @param _stake Whether to stake the claimed tokens or not.
     /// @return EIP-712 compliant struct hash for the claim.
     function getClaimStructHash(
         address _user,
         uint256 _amount,
         uint256 _nonce,
-        uint256 _deadline
+        uint256 _deadline,
+        bool _stake
     )
         public
         view
         returns (bytes32)
     {
         bytes32 claimStructHash =
-            _hashTypedDataV4(keccak256(abi.encode(CLAIM_TYPE_HASH, _user, _amount, _nonce, _deadline)));
+            _hashTypedDataV4(keccak256(abi.encode(CLAIM_TYPE_HASH, _user, _amount, _nonce, _deadline, _stake)));
 
         return claimStructHash;
     }

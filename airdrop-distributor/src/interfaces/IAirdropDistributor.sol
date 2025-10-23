@@ -34,7 +34,8 @@ interface IAirdropDistributor {
         address _user,
         uint256 _amount,
         uint256 _nonce,
-        uint256 _deadline
+        uint256 _deadline,
+        bool _stake
     )
         external
         view

@@ -29,13 +29,14 @@ contract BaseTest is Test {
         address _user,
         uint256 _amount,
         uint256 _nonce,
-        uint256 _deadline
+        uint256 _deadline,
+        bool _stake
     )
         internal
         view
         returns (bytes memory)
     {
-        bytes32 messageHash = s_distributor.getClaimStructHash(_user, _amount, _nonce, _deadline);
+        bytes32 messageHash = s_distributor.getClaimStructHash(_user, _amount, _nonce, _deadline, _stake);
         (uint8 v, bytes32 r, bytes32 s) = vm.sign(s_airdropSignerPrivateKey, messageHash);
         bytes memory signature = abi.encodePacked(r, s, v);
 

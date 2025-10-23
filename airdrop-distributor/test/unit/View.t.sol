@@ -47,10 +47,11 @@ contract AirdropDistributorViewTest is BaseTest {
 
         uint256 deadline = block.timestamp + 1 hours;
         uint256 nonceBefore = s_distributor.getNextNonce(s_user);
-        bytes memory signature = _getClaimSignature(s_user, amount, nonceBefore, deadline);
+        bool stake = false;
+        bytes memory signature = _getClaimSignature(s_user, amount, nonceBefore, deadline, stake);
 
         vm.prank(s_user);
-        s_distributor.claim(s_user, amount, deadline, signature, false);
+        s_distributor.claim(s_user, amount, deadline, signature, stake);
 
         uint256 nonceAfter = s_distributor.getNextNonce(s_user);
         assertEq(nonceAfter, nonceBefore + 1);
@@ -62,9 +63,10 @@ contract AirdropDistributorViewTest is BaseTest {
         uint256 amount = 1000e18;
         uint256 nonce = 1;
         uint256 deadline = block.timestamp + 1 hours;
+        bool stake = false;
 
-        bytes32 hash1 = s_distributor.getClaimStructHash(user, amount, nonce, deadline);
-        bytes32 hash2 = s_distributor.getClaimStructHash(user, amount, nonce, deadline);
+        bytes32 hash1 = s_distributor.getClaimStructHash(user, amount, nonce, deadline, stake);
+        bytes32 hash2 = s_distributor.getClaimStructHash(user, amount, nonce, deadline, stake);
 
         assertEq(hash1, hash2);
     }
@@ -75,9 +77,10 @@ contract AirdropDistributorViewTest is BaseTest {
         uint256 amount = 1000e18;
         uint256 nonce = 1;
         uint256 deadline = block.timestamp + 1 hours;
+        bool stake = false;
 
-        bytes32 hash1 = s_distributor.getClaimStructHash(user1, amount, nonce, deadline);
-        bytes32 hash2 = s_distributor.getClaimStructHash(user2, amount, nonce, deadline);
+        bytes32 hash1 = s_distributor.getClaimStructHash(user1, amount, nonce, deadline, stake);
+        bytes32 hash2 = s_distributor.getClaimStructHash(user2, amount, nonce, deadline, stake);
 
         assertTrue(hash1 != hash2);
     }
@@ -88,9 +91,10 @@ contract AirdropDistributorViewTest is BaseTest {
         uint256 amount2 = 2000e18;
         uint256 nonce = 1;
         uint256 deadline = block.timestamp + 1 hours;
+        bool stake = false;
 
-        bytes32 hash1 = s_distributor.getClaimStructHash(user, amount1, nonce, deadline);
-        bytes32 hash2 = s_distributor.getClaimStructHash(user, amount2, nonce, deadline);
+        bytes32 hash1 = s_distributor.getClaimStructHash(user, amount1, nonce, deadline, stake);
+        bytes32 hash2 = s_distributor.getClaimStructHash(user, amount2, nonce, deadline, stake);
 
         assertTrue(hash1 != hash2);
     }
@@ -101,9 +105,10 @@ contract AirdropDistributorViewTest is BaseTest {
         uint256 nonce1 = 1;
         uint256 nonce2 = 2;
         uint256 deadline = block.timestamp + 1 hours;
+        bool stake = false;
 
-        bytes32 hash1 = s_distributor.getClaimStructHash(user, amount, nonce1, deadline);
-        bytes32 hash2 = s_distributor.getClaimStructHash(user, amount, nonce2, deadline);
+        bytes32 hash1 = s_distributor.getClaimStructHash(user, amount, nonce1, deadline, stake);
+        bytes32 hash2 = s_distributor.getClaimStructHash(user, amount, nonce2, deadline, stake);
 
         assertTrue(hash1 != hash2);
     }
@@ -114,9 +119,23 @@ contract AirdropDistributorViewTest is BaseTest {
         uint256 nonce = 1;
         uint256 deadline1 = block.timestamp + 1 hours;
         uint256 deadline2 = block.timestamp + 2 hours;
+        bool stake = false;
 
-        bytes32 hash1 = s_distributor.getClaimStructHash(user, amount, nonce, deadline1);
-        bytes32 hash2 = s_distributor.getClaimStructHash(user, amount, nonce, deadline2);
+        bytes32 hash1 = s_distributor.getClaimStructHash(user, amount, nonce, deadline1, stake);
+        bytes32 hash2 = s_distributor.getClaimStructHash(user, amount, nonce, deadline2, stake);
+
+        assertTrue(hash1 != hash2);
+    }
+
+    function test_gettingClaimStructHashForDifferentStakingChoices() external view {
+        address user = s_user;
+        uint256 amount = 1000e18;
+        uint256 nonce = 1;
+        uint256 deadline = block.timestamp + 1 hours;
+        bool stake = false;
+
+        bytes32 hash1 = s_distributor.getClaimStructHash(user, amount, nonce, deadline, stake);
+        bytes32 hash2 = s_distributor.getClaimStructHash(user, amount, nonce, deadline, !stake);
 
         assertTrue(hash1 != hash2);
     }
