@@ -12,39 +12,39 @@ import { IVesting } from "@src/interfaces/IVesting.sol";
 
 import { SanityChecks } from "@src/libraries/SanityChecks.sol";
 
-/// @title Vesting
-/// @author mgnfy-view
-/// @notice Manages vesting schedules and milestone-based token unlocks for PlayAI airdrop recipients
-/// @dev Uses EIP-712 signatures to authorize token unlocks based on platform activity and time-based vesting
+/// @title Vesting.
+/// @author mgnfy-view.
+/// @notice Manages vesting schedules and milestone-based token unlocks for PlayAI airdrop recipients.
+/// @dev Uses EIP-712 signatures to authorize token unlocks based on platform activity and time-based vesting.
 contract Vesting is Ownable, EIP712, IVesting {
     using SafeERC20 for IERC20;
     using ECDSA for bytes32;
     using SanityChecks for address;
     using SanityChecks for uint256;
 
-    /// @notice EIP-712 type hash for unlock signatures
-    /// @dev Keccak256 hash of "Unlock(address user,string metadata,uint256 amount,uint256 nonce,uint256 deadline)"
+    /// @notice EIP-712 type hash for unlock signatures.
+    /// @dev Keccak256 hash of "Unlock(address user,string metadata,uint256 amount,uint256 nonce,uint256 deadline)".
     bytes32 internal constant UNLOCK_TYPE_HASH =
         keccak256(bytes("Unlock(address user,string metadata,uint256 amount,uint256 nonce,uint256 deadline)"));
 
-    /// @notice The PlayAI token being vested
-    /// @dev Immutable to prevent token switching after deployment
+    /// @notice The PlayAI token being vested.
+    /// @dev Immutable to prevent token switching after deployment.
     IERC20 internal immutable i_token;
-    /// @notice Address authorized to sign vesting unlock messages
-    /// @dev Backend service that tracks vesting schedules and milestone completion
+    /// @notice Address authorized to sign vesting unlock messages.
+    /// @dev Backend service that tracks vesting schedules and milestone completion.
     address internal s_vestingSigner;
-    /// @notice Tracks unlock nonces for each user to prevent replay attacks
-    /// @dev Incremented with each successful unlock
+    /// @notice Tracks unlock nonces for each user to prevent replay attacks.
+    /// @dev Incremented with each successful unlock.
     mapping(address user => uint256 nonce) internal s_nonces;
-    /// @notice Stores metadata for each unlock (e.g., milestone details, unlock reason)
-    /// @dev Maps user address => nonce => metadata string
+    /// @notice Stores metadata for each unlock (e.g., milestone details, unlock reason).
+    /// @dev Maps user address => nonce => metadata string.
     mapping(address user => mapping(uint256 nonce => string)) internal s_unlockMetadata;
 
-    /// @notice Initializes the vesting contract
-    /// @dev Sets up EIP-712 domain separator and validates all addresses
-    /// @param _initialOwner Address that will own the contract
-    /// @param _token PlayAI token address to be vested
-    /// @param _vestingSigner Backend signer that authorizes unlocks based on milestones
+    /// @notice Initializes the vesting contract.
+    /// @dev Sets up EIP-712 domain separator and validates all addresses.
+    /// @param _initialOwner Address that will own the contract.
+    /// @param _token PlayAI token address to be vested.
+    /// @param _vestingSigner Backend signer that authorizes unlocks based on milestones.
     constructor(
         address _initialOwner,
         address _token,
@@ -60,9 +60,9 @@ contract Vesting is Ownable, EIP712, IVesting {
         s_vestingSigner = _vestingSigner;
     }
 
-    /// @notice Updates the authorized vesting signer address
-    /// @dev Only callable by contract owner
-    /// @param _newVestingSigner New backend signer address to authorize
+    /// @notice Updates the authorized vesting signer address.
+    /// @dev Only callable by contract owner.
+    /// @param _newVestingSigner New backend signer address to authorize.
     function setVestingSigner(address _newVestingSigner) external {
         _checkOwner();
         _newVestingSigner.requireNotAddressZero();
@@ -72,10 +72,10 @@ contract Vesting is Ownable, EIP712, IVesting {
         emit VestingSignerSet(_newVestingSigner);
     }
 
-    /// @notice Allows owner to withdraw tokens from the contract
-    /// @dev Emergency function to recover tokens
-    /// @param _token Address of the token to withdraw
-    /// @param _amount Amount of tokens to withdraw
+    /// @notice Allows owner to withdraw tokens from the contract.
+    /// @dev Emergency function to recover tokens.
+    /// @param _token Address of the token to withdraw.
+    /// @param _amount Amount of tokens to withdraw.
     function withdrawTokens(address _token, uint256 _amount) external {
         _checkOwner();
 
@@ -92,13 +92,13 @@ contract Vesting is Ownable, EIP712, IVesting {
         emit TokensWithdrawn(_token, msg.sender, _amount);
     }
 
-    /// @notice Unlocks vested tokens based on milestone completion or time-based vesting
-    /// @dev Backend tracks 6-month vesting period and milestone achievements
+    /// @notice Unlocks vested tokens based on milestone completion or time-based vesting.
+    /// @dev Backend tracks 6-month vesting period and milestone achievements.
     /// @param _user The recipient of the vested tokens.
-    /// @param _metadata String describing the unlock reason (e.g., "6-month cliff", "Completed 100 tasks")
-    /// @param _amount Amount of vested tokens to unlock
-    /// @param _deadline Expiration timestamp for the signature
-    /// @param _signature EIP-712 signature from authorized backend signer
+    /// @param _metadata String describing the unlock reason (e.g., "6-month cliff", "Completed 100 tasks").
+    /// @param _amount Amount of vested tokens to unlock.
+    /// @param _deadline Expiration timestamp for the signature.
+    /// @param _signature EIP-712 signature from authorized backend signer.
     function unlock(
         address _user,
         string memory _metadata,
@@ -128,29 +128,29 @@ contract Vesting is Ownable, EIP712, IVesting {
         emit Unlocked(_user, _metadata, _amount, _deadline, nonce, _signature);
     }
 
-    /// @notice Validates that deadline has not passed
-    /// @dev Reverts if current timestamp exceeds deadline
-    /// @param _deadline Timestamp to validate against current time
+    /// @notice Validates that deadline has not passed.
+    /// @dev Reverts if current timestamp exceeds deadline.
+    /// @param _deadline Timestamp to validate against current time.
     function _beforeDeadline(uint256 _deadline) internal view {
         if (_deadline < block.timestamp) revert Vesting__DeadlinePassed(_deadline, block.timestamp);
     }
 
-    /// @notice Returns the address of the token being vested
-    /// @return Address of the PlayAI token being vested
+    /// @notice Returns the address of the token being vested.
+    /// @return Address of the PlayAI token being vested.
     function getVestingToken() external view returns (address) {
         return address(i_token);
     }
 
-    /// @notice Returns the current authorized signer address
-    /// @return Address of the backend service that authorizes unlocks
+    /// @notice Returns the current authorized signer address.
+    /// @return Address of the backend service that authorizes unlocks.
     function getVestingSigner() external view returns (address) {
         return address(s_vestingSigner);
     }
 
-    /// @notice Returns the next nonce for a user
-    /// @dev Used to construct the next valid unlock signature
-    /// @param _user Address to query nonce for
-    /// @return Next nonce value that will be used for unlocking
+    /// @notice Returns the next nonce for a user.
+    /// @dev Used to construct the next valid unlock signature.
+    /// @param _user Address to query nonce for.
+    /// @return Next nonce value that will be used for unlocking.
     function getNextNonce(address _user) external view returns (uint256) {
         return s_nonces[_user] + 1;
     }
