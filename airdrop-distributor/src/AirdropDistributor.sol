@@ -24,9 +24,9 @@ contract AirdropDistributor is Ownable, EIP712, IAirdropDistributor {
     using SanityChecks for uint256;
 
     /// @dev EIP-712 type hash for claim signatures. Keccak256 hash of
-    /// "Claim(address user,uint256 amount,uint256 nonce,uint256 deadline,bool stake)".
+    /// "Claim(address user,string metadata,uint256 amount,uint256 nonce,uint256 deadline,bool stake)".
     bytes32 internal constant CLAIM_TYPE_HASH =
-        keccak256(bytes("Claim(address user,uint256 amount,uint256 nonce,uint256 deadline,bool stake)"));
+        keccak256(bytes("Claim(address user,string metadata,uint256 amount,uint256 nonce,uint256 deadline,bool stake)"));
 
     /// @dev The ERC20 token being distributed in the airdrop.
     IERC20 internal immutable i_airdropToken;
@@ -37,6 +37,8 @@ contract AirdropDistributor is Ownable, EIP712, IAirdropDistributor {
     IERC4626 internal s_stakingVault;
     /// @dev Tracks claim nonces for each user to prevent replay attacks.
     mapping(address user => uint256 nonce) internal s_nonces;
+    /// @dev Tracks metadata string hashes that have already been used.
+    mapping(bytes32 metadataHash => bool used) internal s_usedMetadatas;
 
     /// @dev Initializes the airdrop distributor contract.
     /// Sets up EIP-712 domain separator and validates all addresses.
@@ -114,24 +116,39 @@ contract AirdropDistributor is Ownable, EIP712, IAirdropDistributor {
     /// @notice Claims airdrop tokens using a valid signature.
     /// @dev Verifies EIP-712 signature and distributes tokens or stakes them.
     /// @param _user The airdrop recipient.
+    /// @param _metadata Any metadata associated with this claim.
     /// @param _amount Amount of tokens authorized in the signature.
     /// @param _deadline Expiration timestamp for the signature.
     /// @param _signature EIP-712 signature from authorized signer.
     /// @param _stake If true, deposits tokens directly to staking vault.
-    function claim(address _user, uint256 _amount, uint256 _deadline, bytes memory _signature, bool _stake) external {
+    function claim(
+        address _user,
+        string memory _metadata,
+        uint256 _amount,
+        uint256 _deadline,
+        bytes memory _signature,
+        bool _stake
+    )
+        external
+    {
         _user.requireNotAddressZero();
+        bytes(_metadata).length.requireNotValueZero();
         _amount.requireNotValueZero();
         bytes(_signature).length.requireNotValueZero();
         _beforeDeadline(_deadline);
 
         uint256 nonce = ++s_nonces[_user];
-        bytes32 messageHash = getClaimStructHash(_user, _amount, nonce, _deadline, _stake);
+        bytes32 messageHash = getClaimStructHash(_user, _metadata, _amount, nonce, _deadline, _stake);
         address signer = messageHash.recover(_signature);
 
+        if (s_usedMetadatas[keccak256(bytes(_metadata))]) {
+            revert AirdropDistributor__MetadataAlreadyUsed(_metadata);
+        }
         if (signer != s_airdropSigner) {
             revert AirdropDistributor__InvalidClaimSignature(messageHash, _signature, signer, s_airdropSigner);
         }
 
+        s_usedMetadatas[keccak256(bytes(_metadata))] = true;
         if (_stake) {
             i_airdropToken.approve(address(s_stakingVault), _amount);
             s_stakingVault.deposit(_amount, _user);
@@ -175,6 +192,7 @@ contract AirdropDistributor is Ownable, EIP712, IAirdropDistributor {
 
     /// @notice Generates EIP-712 struct hash for claim verification.
     /// @param _user Address of the claiming user.
+    /// @param _metadata Any metadata associated with this claim.
     /// @param _amount Amount of tokens in the claim.
     /// @param _nonce Nonce for replay protection.
     /// @param _deadline Expiration timestamp for the claim.
@@ -182,6 +200,7 @@ contract AirdropDistributor is Ownable, EIP712, IAirdropDistributor {
     /// @return EIP-712 compliant struct hash for the claim.
     function getClaimStructHash(
         address _user,
+        string memory _metadata,
         uint256 _amount,
         uint256 _nonce,
         uint256 _deadline,
@@ -191,8 +210,11 @@ contract AirdropDistributor is Ownable, EIP712, IAirdropDistributor {
         view
         returns (bytes32)
     {
-        bytes32 claimStructHash =
-            _hashTypedDataV4(keccak256(abi.encode(CLAIM_TYPE_HASH, _user, _amount, _nonce, _deadline, _stake)));
+        bytes32 claimStructHash = _hashTypedDataV4(
+            keccak256(
+                abi.encode(CLAIM_TYPE_HASH, _user, keccak256(bytes(_metadata)), _amount, _nonce, _deadline, _stake)
+            )
+        );
 
         return claimStructHash;
     }

@@ -27,6 +27,7 @@ contract BaseTest is Test {
 
     function _getClaimSignature(
         address _user,
+        string memory _metadata,
         uint256 _amount,
         uint256 _nonce,
         uint256 _deadline,
@@ -36,7 +37,7 @@ contract BaseTest is Test {
         view
         returns (bytes memory)
     {
-        bytes32 messageHash = s_distributor.getClaimStructHash(_user, _amount, _nonce, _deadline, _stake);
+        bytes32 messageHash = s_distributor.getClaimStructHash(_user, _metadata, _amount, _nonce, _deadline, _stake);
         (uint8 v, bytes32 r, bytes32 s) = vm.sign(s_airdropSignerPrivateKey, messageHash);
         bytes memory signature = abi.encodePacked(r, s, v);
 
