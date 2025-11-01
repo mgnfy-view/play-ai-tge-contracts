@@ -94,28 +94,38 @@ contract Vesting is Ownable, EIP712, IVesting {
 
     /// @notice Unlocks vested tokens based on milestone completion or time-based vesting
     /// @dev Backend tracks 6-month vesting period and milestone achievements
+    /// @param _user The recipient of the vested tokens.
     /// @param _metadata String describing the unlock reason (e.g., "6-month cliff", "Completed 100 tasks")
     /// @param _amount Amount of vested tokens to unlock
     /// @param _deadline Expiration timestamp for the signature
     /// @param _signature EIP-712 signature from authorized backend signer
-    function unlock(string memory _metadata, uint256 _amount, uint256 _deadline, bytes memory _signature) external {
+    function unlock(
+        address _user,
+        string memory _metadata,
+        uint256 _amount,
+        uint256 _deadline,
+        bytes memory _signature
+    )
+        external
+    {
+        _user.requireNotAddressZero();
         bytes(_metadata).length.requireNotValueZero();
         _amount.requireNotValueZero();
         bytes(_signature).length.requireNotValueZero();
         _beforeDeadline(_deadline);
 
-        uint256 nonce = ++s_nonces[msg.sender];
-        bytes32 messageHash = getUnlockStructHash(msg.sender, _metadata, _amount, nonce, _deadline);
+        uint256 nonce = ++s_nonces[_user];
+        bytes32 messageHash = getUnlockStructHash(_user, _metadata, _amount, nonce, _deadline);
         address signer = messageHash.recover(_signature);
 
         if (signer != s_vestingSigner) {
             revert Vesting__InvalidClaimSignature(messageHash, _signature, signer, s_vestingSigner);
         }
 
-        s_unlockMetadata[msg.sender][nonce] = _metadata;
-        i_token.safeTransfer(msg.sender, _amount);
+        s_unlockMetadata[_user][nonce] = _metadata;
+        i_token.safeTransfer(_user, _amount);
 
-        emit Unlocked(msg.sender, _metadata, _amount, _deadline, nonce, _signature);
+        emit Unlocked(_user, _metadata, _amount, _deadline, nonce, _signature);
     }
 
     /// @notice Validates that deadline has not passed

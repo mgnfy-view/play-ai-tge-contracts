@@ -37,7 +37,7 @@ contract VestingViewTest is BaseTest {
         bytes memory signature = _getUnlockSignature(s_user, metadata, amount, nonceBefore, deadline);
 
         vm.prank(s_user);
-        s_vesting.unlock(metadata, amount, deadline, signature);
+        s_vesting.unlock(s_user, metadata, amount, deadline, signature);
 
         uint256 nonceAfter = s_vesting.getNextNonce(s_user);
         assertEq(nonceAfter, nonceBefore + 1);
@@ -54,7 +54,7 @@ contract VestingViewTest is BaseTest {
         bytes memory signature = _getUnlockSignature(s_user, metadata, amount, nonceBefore, deadline);
 
         vm.prank(s_user);
-        s_vesting.unlock(metadata, amount, deadline, signature);
+        s_vesting.unlock(s_user, metadata, amount, deadline, signature);
 
         string memory actualMetadata = s_vesting.getMetadata(s_user, nonceBefore);
         assertEq(keccak256(bytes(actualMetadata)), keccak256(bytes(metadata)));

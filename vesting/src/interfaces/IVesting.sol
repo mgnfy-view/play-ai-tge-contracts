@@ -21,7 +21,14 @@ interface IVesting {
 
     function setVestingSigner(address _newAirdropSigner) external;
     function withdrawTokens(address _token, uint256 _amount) external;
-    function unlock(string memory _metadata, uint256 _amount, uint256 _deadline, bytes memory _signature) external;
+    function unlock(
+        address _user,
+        string memory _metadata,
+        uint256 _amount,
+        uint256 _deadline,
+        bytes memory _signature
+    )
+        external;
 
     function getVestingToken() external view returns (address);
     function getVestingSigner() external view returns (address);

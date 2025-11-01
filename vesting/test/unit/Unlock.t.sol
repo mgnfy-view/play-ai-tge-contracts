@@ -29,7 +29,7 @@ contract VestingUnlockTest is BaseTest {
         uint256 vestingBalanceBefore = s_token.balanceOf(address(s_vesting));
 
         vm.prank(s_user);
-        s_vesting.unlock(metadata, s_unlockAmount, deadline, signature);
+        s_vesting.unlock(s_user, metadata, s_unlockAmount, deadline, signature);
 
         assertEq(s_token.balanceOf(s_user), userBalanceBefore + s_unlockAmount);
         assertEq(s_token.balanceOf(address(s_vesting)), vestingBalanceBefore - s_unlockAmount);
@@ -45,7 +45,7 @@ contract VestingUnlockTest is BaseTest {
         emit IVesting.Unlocked(s_user, metadata, s_unlockAmount, deadline, nonce, signature);
 
         vm.prank(s_user);
-        s_vesting.unlock(metadata, s_unlockAmount, deadline, signature);
+        s_vesting.unlock(s_user, metadata, s_unlockAmount, deadline, signature);
     }
 
     function test_unlockingIncrementsNonce() external {
@@ -55,7 +55,7 @@ contract VestingUnlockTest is BaseTest {
         bytes memory signature = _getUnlockSignature(s_user, metadata, s_unlockAmount, nonceBefore, deadline);
 
         vm.prank(s_user);
-        s_vesting.unlock(metadata, s_unlockAmount, deadline, signature);
+        s_vesting.unlock(s_user, metadata, s_unlockAmount, deadline, signature);
 
         uint256 nonceAfter = s_vesting.getNextNonce(s_user);
         assertEq(nonceAfter, nonceBefore + 1);
@@ -70,17 +70,17 @@ contract VestingUnlockTest is BaseTest {
         uint256 nonce1 = s_vesting.getNextNonce(s_user);
         bytes memory sig1 = _getUnlockSignature(s_user, metadata, s_unlockAmount, nonce1, deadline);
         vm.prank(s_user);
-        s_vesting.unlock(metadata, s_unlockAmount, deadline, sig1);
+        s_vesting.unlock(s_user, metadata, s_unlockAmount, deadline, sig1);
 
         uint256 nonce2 = s_vesting.getNextNonce(user2);
         bytes memory sig2 = _getUnlockSignature(user2, metadata, s_unlockAmount, nonce2, deadline);
         vm.prank(user2);
-        s_vesting.unlock(metadata, s_unlockAmount, deadline, sig2);
+        s_vesting.unlock(user2, metadata, s_unlockAmount, deadline, sig2);
 
         uint256 nonce3 = s_vesting.getNextNonce(user3);
         bytes memory sig3 = _getUnlockSignature(user3, metadata, s_unlockAmount, nonce3, deadline);
         vm.prank(user3);
-        s_vesting.unlock(metadata, s_unlockAmount, deadline, sig3);
+        s_vesting.unlock(user3, metadata, s_unlockAmount, deadline, sig3);
 
         assertEq(s_token.balanceOf(s_user), s_unlockAmount);
         assertEq(s_token.balanceOf(user2), s_unlockAmount);
@@ -94,12 +94,12 @@ contract VestingUnlockTest is BaseTest {
         uint256 nonce1 = s_vesting.getNextNonce(s_user);
         bytes memory sig1 = _getUnlockSignature(s_user, metadata, s_unlockAmount, nonce1, deadline);
         vm.prank(s_user);
-        s_vesting.unlock(metadata, s_unlockAmount, deadline, sig1);
+        s_vesting.unlock(s_user, metadata, s_unlockAmount, deadline, sig1);
 
         uint256 nonce2 = s_vesting.getNextNonce(s_user);
         bytes memory sig2 = _getUnlockSignature(s_user, metadata, s_unlockAmount, nonce2, deadline);
         vm.prank(s_user);
-        s_vesting.unlock(metadata, s_unlockAmount, deadline, sig2);
+        s_vesting.unlock(s_user, metadata, s_unlockAmount, deadline, sig2);
 
         assertEq(s_token.balanceOf(s_user), s_unlockAmount * 2);
         assertEq(s_vesting.getNextNonce(s_user), 3);
@@ -117,7 +117,7 @@ contract VestingUnlockTest is BaseTest {
 
         vm.prank(s_user);
         vm.expectRevert();
-        s_vesting.unlock(metadata, s_unlockAmount, deadline, wrongSignature);
+        s_vesting.unlock(s_user, metadata, s_unlockAmount, deadline, wrongSignature);
     }
 
     function test_unlockingRevertsIfInvalidSignatureWithWrongMetadata() external {
@@ -128,7 +128,7 @@ contract VestingUnlockTest is BaseTest {
 
         vm.prank(s_user);
         vm.expectRevert();
-        s_vesting.unlock(string.concat(metadata, "random"), s_unlockAmount + 1, deadline, signature);
+        s_vesting.unlock(s_user, string.concat(metadata, "random"), s_unlockAmount + 1, deadline, signature);
     }
 
     function test_unlockingRevertsIfInvalidSignatureWithWrongAmount() external {
@@ -139,7 +139,7 @@ contract VestingUnlockTest is BaseTest {
 
         vm.prank(s_user);
         vm.expectRevert();
-        s_vesting.unlock(metadata, s_unlockAmount + 1, deadline, signature);
+        s_vesting.unlock(s_user, metadata, s_unlockAmount + 1, deadline, signature);
     }
 
     function test_unlockingRevertsIfInvalidSignatureWithWrongUser() external {
@@ -151,7 +151,7 @@ contract VestingUnlockTest is BaseTest {
         address otherUser = makeAddr("otherUser");
         vm.prank(otherUser);
         vm.expectRevert();
-        s_vesting.unlock(metadata, s_unlockAmount, deadline, signature);
+        s_vesting.unlock(otherUser, metadata, s_unlockAmount, deadline, signature);
     }
 
     function test_unlockingRevertsIfInvalidSignatureWithWrongNonce() external {
@@ -163,7 +163,7 @@ contract VestingUnlockTest is BaseTest {
 
         vm.prank(s_user);
         vm.expectRevert();
-        s_vesting.unlock(metadata, s_unlockAmount, deadline, signature);
+        s_vesting.unlock(s_user, metadata, s_unlockAmount, deadline, signature);
     }
 
     function test_unlockingRevertsOnReplayingSignature() external {
@@ -173,11 +173,11 @@ contract VestingUnlockTest is BaseTest {
         bytes memory signature = _getUnlockSignature(s_user, metadata, s_unlockAmount, nonce, deadline);
 
         vm.prank(s_user);
-        s_vesting.unlock(metadata, s_unlockAmount, deadline, signature);
+        s_vesting.unlock(s_user, metadata, s_unlockAmount, deadline, signature);
 
         vm.prank(s_user);
         vm.expectRevert();
-        s_vesting.unlock(metadata, s_unlockAmount, deadline, signature);
+        s_vesting.unlock(s_user, metadata, s_unlockAmount, deadline, signature);
     }
 
     function test_unlockingRevertsWithEmptySignature() external {
@@ -187,7 +187,7 @@ contract VestingUnlockTest is BaseTest {
 
         vm.prank(s_user);
         vm.expectRevert(SanityChecks.SanityChecks__ValueZero.selector);
-        s_vesting.unlock(metadata, s_unlockAmount, deadline, emptySignature);
+        s_vesting.unlock(s_user, metadata, s_unlockAmount, deadline, emptySignature);
     }
 
     function test_unlockingRevertsIfDeadlinePassed() external {
@@ -200,7 +200,7 @@ contract VestingUnlockTest is BaseTest {
 
         vm.prank(s_user);
         vm.expectRevert(abi.encodeWithSelector(IVesting.Vesting__DeadlinePassed.selector, deadline, block.timestamp));
-        s_vesting.unlock(metadata, s_unlockAmount, deadline, signature);
+        s_vesting.unlock(s_user, metadata, s_unlockAmount, deadline, signature);
     }
 
     function test_unlockingSucceedsWithExactDeadline() external {
@@ -210,7 +210,7 @@ contract VestingUnlockTest is BaseTest {
         bytes memory signature = _getUnlockSignature(s_user, metadata, s_unlockAmount, nonce, deadline);
 
         vm.prank(s_user);
-        s_vesting.unlock(metadata, s_unlockAmount, deadline, signature);
+        s_vesting.unlock(s_user, metadata, s_unlockAmount, deadline, signature);
 
         assertEq(s_token.balanceOf(s_user), s_unlockAmount);
     }
@@ -222,7 +222,7 @@ contract VestingUnlockTest is BaseTest {
         bytes memory signature = _getUnlockSignature(s_user, metadata, s_unlockAmount, nonce, deadline);
 
         vm.prank(s_user);
-        s_vesting.unlock(metadata, s_unlockAmount, deadline, signature);
+        s_vesting.unlock(s_user, metadata, s_unlockAmount, deadline, signature);
 
         assertEq(s_token.balanceOf(s_user), s_unlockAmount);
     }
@@ -235,7 +235,7 @@ contract VestingUnlockTest is BaseTest {
 
         vm.prank(s_user);
         vm.expectRevert(SanityChecks.SanityChecks__ValueZero.selector);
-        s_vesting.unlock(metadata, 0, deadline, signature);
+        s_vesting.unlock(s_user, metadata, 0, deadline, signature);
     }
 
     function test_unlockingSucceedsWithSmallAmount() external {
@@ -246,7 +246,7 @@ contract VestingUnlockTest is BaseTest {
         bytes memory signature = _getUnlockSignature(s_user, metadata, smallAmount, nonce, deadline);
 
         vm.prank(s_user);
-        s_vesting.unlock(metadata, smallAmount, deadline, signature);
+        s_vesting.unlock(s_user, metadata, smallAmount, deadline, signature);
 
         assertEq(s_token.balanceOf(s_user), smallAmount);
     }
@@ -259,7 +259,7 @@ contract VestingUnlockTest is BaseTest {
         bytes memory signature = _getUnlockSignature(s_user, metadata, maxAmount, nonce, deadline);
 
         vm.prank(s_user);
-        s_vesting.unlock(metadata, maxAmount, deadline, signature);
+        s_vesting.unlock(s_user, metadata, maxAmount, deadline, signature);
 
         assertEq(s_token.balanceOf(s_user), maxAmount);
         assertEq(s_token.balanceOf(address(s_vesting)), 0);
