@@ -7,6 +7,7 @@ interface IVesting {
     error Vesting__InvalidClaimSignature(
         bytes32 _messageHash, bytes _signature, address _signer, address _expectedSigner
     );
+    error Vesting__MetadataAlreadyUsed(string _metadata);
 
     event VestingSignerSet(address indexed newAirdropSigner);
     event TokensWithdrawn(address indexed token, address indexed recipient, uint256 indexed amount);

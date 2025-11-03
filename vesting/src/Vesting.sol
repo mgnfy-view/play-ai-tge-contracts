@@ -39,6 +39,8 @@ contract Vesting is Ownable, EIP712, IVesting {
     /// @notice Stores metadata for each unlock (e.g., milestone details, unlock reason).
     /// @dev Maps user address => nonce => metadata string.
     mapping(address user => mapping(uint256 nonce => string)) internal s_unlockMetadata;
+    /// @dev Tracks metadata string hashes that have already been used.
+    mapping(bytes32 metadataHash => bool used) internal s_usedMetadatas;
 
     /// @notice Initializes the vesting contract.
     /// @dev Sets up EIP-712 domain separator and validates all addresses.
@@ -118,10 +120,14 @@ contract Vesting is Ownable, EIP712, IVesting {
         bytes32 messageHash = getUnlockStructHash(_user, _metadata, _amount, nonce, _deadline);
         address signer = messageHash.recover(_signature);
 
+        if (s_usedMetadatas[keccak256(bytes(_metadata))]) {
+            revert Vesting__MetadataAlreadyUsed(_metadata);
+        }
         if (signer != s_vestingSigner) {
             revert Vesting__InvalidClaimSignature(messageHash, _signature, signer, s_vestingSigner);
         }
 
+        s_usedMetadatas[keccak256(bytes(_metadata))] = true;
         s_unlockMetadata[_user][nonce] = _metadata;
         i_token.safeTransfer(_user, _amount);
 

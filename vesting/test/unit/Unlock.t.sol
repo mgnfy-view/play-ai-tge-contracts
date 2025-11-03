@@ -66,21 +66,23 @@ contract VestingUnlockTest is BaseTest {
         address user3 = makeAddr("user3");
         uint256 deadline = block.timestamp + 1 hours;
 
-        string memory metadata = "Milestone 1 completed: repost PlayAI's tweet";
+        string memory metadata1 = "User 1 Milestone 1 completed: repost PlayAI's tweet";
         uint256 nonce1 = s_vesting.getNextNonce(s_user);
-        bytes memory sig1 = _getUnlockSignature(s_user, metadata, s_unlockAmount, nonce1, deadline);
+        bytes memory sig1 = _getUnlockSignature(s_user, metadata1, s_unlockAmount, nonce1, deadline);
         vm.prank(s_user);
-        s_vesting.unlock(s_user, metadata, s_unlockAmount, deadline, sig1);
+        s_vesting.unlock(s_user, metadata1, s_unlockAmount, deadline, sig1);
 
+        string memory metadata2 = "User 2 Milestone 1 completed: repost PlayAI's tweet";
         uint256 nonce2 = s_vesting.getNextNonce(user2);
-        bytes memory sig2 = _getUnlockSignature(user2, metadata, s_unlockAmount, nonce2, deadline);
+        bytes memory sig2 = _getUnlockSignature(user2, metadata2, s_unlockAmount, nonce2, deadline);
         vm.prank(user2);
-        s_vesting.unlock(user2, metadata, s_unlockAmount, deadline, sig2);
+        s_vesting.unlock(user2, metadata2, s_unlockAmount, deadline, sig2);
 
+        string memory metadata3 = "User 3 Milestone 1 completed: repost PlayAI's tweet";
         uint256 nonce3 = s_vesting.getNextNonce(user3);
-        bytes memory sig3 = _getUnlockSignature(user3, metadata, s_unlockAmount, nonce3, deadline);
+        bytes memory sig3 = _getUnlockSignature(user3, metadata3, s_unlockAmount, nonce3, deadline);
         vm.prank(user3);
-        s_vesting.unlock(user3, metadata, s_unlockAmount, deadline, sig3);
+        s_vesting.unlock(user3, metadata3, s_unlockAmount, deadline, sig3);
 
         assertEq(s_token.balanceOf(s_user), s_unlockAmount);
         assertEq(s_token.balanceOf(user2), s_unlockAmount);
@@ -88,6 +90,25 @@ contract VestingUnlockTest is BaseTest {
     }
 
     function test_unlockingMultipleTimesBySameUserSucceeds() external {
+        uint256 deadline = block.timestamp + 1 hours;
+
+        string memory metadata1 = "User 1 Milestone 1 completed: repost PlayAI's tweet";
+        uint256 nonce1 = s_vesting.getNextNonce(s_user);
+        bytes memory sig1 = _getUnlockSignature(s_user, metadata1, s_unlockAmount, nonce1, deadline);
+        vm.prank(s_user);
+        s_vesting.unlock(s_user, metadata1, s_unlockAmount, deadline, sig1);
+
+        string memory metadata2 = "User 1 Milestone 2 completed: comment on PlayAI's tweet";
+        uint256 nonce2 = s_vesting.getNextNonce(s_user);
+        bytes memory sig2 = _getUnlockSignature(s_user, metadata2, s_unlockAmount, nonce2, deadline);
+        vm.prank(s_user);
+        s_vesting.unlock(s_user, metadata2, s_unlockAmount, deadline, sig2);
+
+        assertEq(s_token.balanceOf(s_user), s_unlockAmount * 2);
+        assertEq(s_vesting.getNextNonce(s_user), 3);
+    }
+
+    function test_unlockingRevertsIfMetadataIsReused() external {
         uint256 deadline = block.timestamp + 1 hours;
 
         string memory metadata = "Milestone 1 completed: repost PlayAI's tweet";
@@ -99,10 +120,8 @@ contract VestingUnlockTest is BaseTest {
         uint256 nonce2 = s_vesting.getNextNonce(s_user);
         bytes memory sig2 = _getUnlockSignature(s_user, metadata, s_unlockAmount, nonce2, deadline);
         vm.prank(s_user);
+        vm.expectRevert(abi.encodeWithSelector(IVesting.Vesting__MetadataAlreadyUsed.selector, metadata));
         s_vesting.unlock(s_user, metadata, s_unlockAmount, deadline, sig2);
-
-        assertEq(s_token.balanceOf(s_user), s_unlockAmount * 2);
-        assertEq(s_vesting.getNextNonce(s_user), 3);
     }
 
     function test_unlockingingRevertsIfInvalidSignatureWithWrongSigner() external {
