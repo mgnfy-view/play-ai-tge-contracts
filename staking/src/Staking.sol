@@ -1,16 +1,13 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.20;
 
-import { IERC20 } from "@openzeppelin-contracts-5.3.0/token/ERC20/IERC20.sol";
-
-import { Ownable } from "@openzeppelin-contracts-5.3.0/access/Ownable.sol";
-import { ERC20 } from "@openzeppelin-contracts-5.3.0/token/ERC20/ERC20.sol";
-import { ERC4626 } from "@openzeppelin-contracts-5.3.0/token/ERC20/extensions/ERC4626.sol";
-import { Pausable } from "@openzeppelin-contracts-5.3.0/utils/Pausable.sol";
-
-import { IStaking } from "@src/interfaces/IStaking.sol";
-
-import { SanityChecks } from "@src/libraries/SanityChecks.sol";
+import {Ownable} from "../dependencies/@openzeppelin-contracts-5.3.0/access/Ownable.sol";
+import {ERC20} from "../dependencies/@openzeppelin-contracts-5.3.0/token/ERC20/ERC20.sol";
+import {IERC20} from "../dependencies/@openzeppelin-contracts-5.3.0/token/ERC20/IERC20.sol";
+import {ERC4626} from "../dependencies/@openzeppelin-contracts-5.3.0/token/ERC20/extensions/ERC4626.sol";
+import {Pausable} from "../dependencies/@openzeppelin-contracts-5.3.0/utils/Pausable.sol";
+import {IStaking} from "./interfaces/IStaking.sol";
+import {SanityChecks} from "./libraries/SanityChecks.sol";
 
 /// @title Staking.
 /// @author mgnfy-view.
@@ -39,7 +36,7 @@ contract Staking is ERC4626, Ownable, Pausable, IStaking {
     /// Each user can have multiple unstaking requests, indexed by their
     /// request ID.
     mapping(address user => mapping(uint256 unstakingRequestId => UnstakingRequest unstakingRequest)) internal
-        s_unstakingRequests;
+    s_unstakingRequests;
 
     /// @dev Initializes the staking contract with configuration parameters.
     /// @param _initialOwner Address that will own the contract.
@@ -57,9 +54,9 @@ contract Staking is ERC4626, Ownable, Pausable, IStaking {
         uint256 _unstakingPeriod,
         uint256 _minStakeAmount
     )
-        Ownable(_initialOwner)
-        ERC4626(IERC20(_stakingToken))
-        ERC20(_name, _symbol)
+    Ownable(_initialOwner)
+    ERC4626(IERC20(_stakingToken))
+    ERC20(_name, _symbol)
     {
         _setUnstakingPeriod(_unstakingPeriod);
         _setMinStakeAmount(_minStakeAmount);
@@ -163,9 +160,15 @@ contract Staking is ERC4626, Ownable, Pausable, IStaking {
 
         uint256 unstakingRequestId = ++s_currentUnstakingRequestId[msg.sender];
         uint256 unlockTimestamp = block.timestamp + s_unstakingPeriod;
+        uint256 assets = convertToAssets(_shares);
 
-        s_unstakingRequests[msg.sender][unstakingRequestId] =
-            UnstakingRequest({ shares: _shares, unlockTimestamp: unlockTimestamp, fulfilled: false, cancelled: false });
+        s_unstakingRequests[msg.sender][unstakingRequestId] = UnstakingRequest({
+            shares: _shares,
+            assets: assets,
+            unlockTimestamp: unlockTimestamp,
+            fulfilled: false,
+            cancelled: false
+        });
         _transfer(msg.sender, address(this), _shares);
 
         emit UnstakeInitiated(msg.sender, unstakingRequestId, _shares, unlockTimestamp);
@@ -196,7 +199,7 @@ contract Staking is ERC4626, Ownable, Pausable, IStaking {
             revert Staking__UnstakingPeriodNotElapsed();
         }
 
-        uint256 assets = convertToAssets(unstakingRequest.shares);
+        uint256 assets = unstakingRequest.assets;
 
         s_unstakingRequests[msg.sender][_unstakingRequestId].fulfilled = true;
         _burn(address(this), unstakingRequest.shares);
@@ -230,6 +233,114 @@ contract Staking is ERC4626, Ownable, Pausable, IStaking {
         _transfer(address(this), msg.sender, unstakingRequest.shares);
 
         emit UnstakeCancelled(msg.sender, _unstakingRequestId, unstakingRequest.shares);
+    }
+
+    /// @notice Updates the asset amount of a pending unstaking request to the
+    /// current conversion ratio.
+    /// @dev Only callable by the contract owner. This can be used to adjust
+    /// the asset amount if the conversion ratio changes during the unstaking
+    /// period.
+    /// @param _user The address of the user who initiated the unstake.
+    function updateUnstakeRequestAssets(address _user) external {
+        _checkOwner();
+
+        uint256 currentUnstakingRequestId = s_currentUnstakingRequestId[_user];
+
+        for (uint256 j = 1; j <= currentUnstakingRequestId; j++) {
+            UnstakingRequest storage unstakingRequest = s_unstakingRequests[_user][j];
+
+            if (!unstakingRequest.fulfilled && !unstakingRequest.cancelled) {
+                uint256 newAssets = convertToAssets(unstakingRequest.shares);
+                unstakingRequest.assets = newAssets;
+
+                emit UnstakeRequestAssetsUpdated(_user, j, newAssets);
+            }
+        }
+    }
+
+    /// @notice Batches updates of asset amounts for multiple users' pending
+    /// unstaking requests to the current conversion ratio.
+    /// @dev Only callable by the contract owner. This can be used to adjust
+    /// the asset amount if the conversion ratio changes during the unstaking
+    /// period.
+    /// @param _users An array of user addresses to update requests for.
+    function batchUpdateUnstakeRequestAssets(address[] calldata _users) external {
+        _checkOwner();
+
+        for (uint256 i = 0; i < _users.length; i++) {
+            address user = _users[i];
+            uint256 currentUnstakingRequestId = s_currentUnstakingRequestId[user];
+
+            for (uint256 j = 1; j <= currentUnstakingRequestId; j++) {
+                UnstakingRequest storage unstakingRequest = s_unstakingRequests[user][j];
+
+                if (!unstakingRequest.fulfilled && !unstakingRequest.cancelled) {
+                    uint256 newAssets = convertToAssets(unstakingRequest.shares);
+                    unstakingRequest.assets = newAssets;
+
+                    emit UnstakeRequestAssetsUpdated(user, j, newAssets);
+                }
+            }
+        }
+    }
+
+    /// @notice Updates the asset amount of a specific pending unstaking request to the
+    /// current conversion ratio.
+    /// @dev Only callable by the contract owner. This can be used to adjust
+    /// the asset amount if the conversion ratio changes during the unstaking
+    /// period.
+    /// @param _user The address of the user who initiated the unstake.
+    /// @param _unstakingRequestId The ID of the unstaking request to update.
+    function updateUnstakeRequestAssetsById(address _user, uint256 _unstakingRequestId) external {
+        _checkOwner();
+
+        uint256 currentUnstakingRequestId = s_currentUnstakingRequestId[_user];
+        if (_unstakingRequestId == 0 || _unstakingRequestId > currentUnstakingRequestId) {
+            revert Staking__InvalidUnstakingRequestId(_unstakingRequestId, currentUnstakingRequestId);
+        }
+
+        UnstakingRequest storage unstakingRequest = s_unstakingRequests[_user][_unstakingRequestId];
+
+        if (!unstakingRequest.fulfilled && !unstakingRequest.cancelled) {
+            uint256 newAssets = convertToAssets(unstakingRequest.shares);
+            unstakingRequest.assets = newAssets;
+
+            emit UnstakeRequestAssetsUpdated(_user, _unstakingRequestId, newAssets);
+        }
+    }
+
+    /// @notice Batches updates of asset amounts for multiple users' specific pending
+    /// unstaking requests to the current conversion ratio.
+    /// @dev Only callable by the contract owner. This can be used to adjust
+    /// the asset amount if the conversion ratio changes during the unstaking
+    /// period.
+    /// @param _users An array of user addresses to update requests for.
+    /// @param _unstakingRequestIds An array of unstaking request IDs to update.
+    function batchUpdateUnstakeRequestAssetsByIds(address[] calldata _users, uint256[] calldata _unstakingRequestIds)
+        external
+    {
+        _checkOwner();
+
+        if (_users.length != _unstakingRequestIds.length) {
+            revert Staking__InputArraysLengthMismatch();
+        }
+
+        for (uint256 i = 0; i < _users.length; i++) {
+            address user = _users[i];
+            uint256 unstakingRequestId = _unstakingRequestIds[i];
+            uint256 currentUnstakingRequestId = s_currentUnstakingRequestId[user];
+
+            if (unstakingRequestId > 0 && unstakingRequestId <= currentUnstakingRequestId) {
+                UnstakingRequest storage unstakingRequest = s_unstakingRequests[user][unstakingRequestId];
+
+                if (!unstakingRequest.fulfilled && !unstakingRequest.cancelled) {
+                    uint256 newAssets = convertToAssets(unstakingRequest.shares);
+                    unstakingRequest.assets = newAssets;
+
+                    emit UnstakeRequestAssetsUpdated(user, unstakingRequestId, newAssets);
+                }
+            }
+        }
     }
 
     /// @dev Internal function to set the unstaking period.
@@ -328,9 +439,9 @@ contract Staking is ERC4626, Ownable, Pausable, IStaking {
         address _user,
         uint256 _unstakingRequestId
     )
-        external
-        view
-        returns (UnstakingRequest memory)
+    external
+    view
+    returns (UnstakingRequest memory)
     {
         return s_unstakingRequests[_user][_unstakingRequestId];
     }
