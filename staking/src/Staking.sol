@@ -160,11 +160,10 @@ contract Staking is ERC4626, Ownable, Pausable, IStaking {
 
         uint256 unstakingRequestId = ++s_currentUnstakingRequestId[msg.sender];
         uint256 unlockTimestamp = block.timestamp + s_unstakingPeriod;
-        uint256 assets = convertToAssets(_shares);
 
         s_unstakingRequests[msg.sender][unstakingRequestId] = UnstakingRequest({
             shares: _shares,
-            assets: assets,
+            assets: 0,
             unlockTimestamp: unlockTimestamp,
             fulfilled: false,
             cancelled: false
@@ -199,7 +198,9 @@ contract Staking is ERC4626, Ownable, Pausable, IStaking {
             revert Staking__UnstakingPeriodNotElapsed();
         }
 
-        uint256 assets = unstakingRequest.assets;
+        uint256 assets = unstakingRequest.assets == 0
+            ? convertToAssets(unstakingRequest.shares)
+            : unstakingRequest.assets;
 
         s_unstakingRequests[msg.sender][_unstakingRequestId].fulfilled = true;
         _burn(address(this), unstakingRequest.shares);
