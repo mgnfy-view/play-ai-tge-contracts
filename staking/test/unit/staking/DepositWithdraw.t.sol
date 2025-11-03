@@ -118,19 +118,20 @@ contract StakingDepositWithdrawTest is BaseTest {
         s_staking.deposit(s_depositAmount, s_staker);
 
         uint256 sharesToUnstake = 400e18;
+        uint256 expectedAssets = s_staking.convertToAssets(sharesToUnstake);
         uint256 expectedUnlockTime = block.timestamp + s_unstakingPeriod;
 
         vm.prank(s_staker);
         s_staking.initiateUnstake(sharesToUnstake);
 
         IStaking.UnstakingRequest memory request = s_staking.getUnstakingrequest(s_staker, 1);
-        assertEq(request.shares, sharesToUnstake);
+        assertEq(request.assets, expectedAssets);
         assertEq(request.unlockTimestamp, expectedUnlockTime);
         assertFalse(request.fulfilled);
         assertFalse(request.cancelled);
 
         assertEq(s_staking.balanceOf(s_staker), s_depositAmount - sharesToUnstake);
-        assertEq(s_staking.balanceOf(address(s_staking)), sharesToUnstake);
+        assertEq(s_staking.balanceOf(address(s_staking)), 0);
 
         assertEq(s_staking.getCurrentUnstakingRequestId(s_staker), 1);
     }
@@ -140,10 +141,11 @@ contract StakingDepositWithdrawTest is BaseTest {
         s_staking.deposit(s_depositAmount, s_staker);
 
         uint256 sharesToUnstake = 400e18;
+        uint256 expectedAssets = s_staking.convertToAssets(sharesToUnstake);
         uint256 expectedUnlockTime = block.timestamp + s_unstakingPeriod;
 
         vm.expectEmit(true, true, true, true);
-        emit IStaking.UnstakeInitiated(s_staker, 1, sharesToUnstake, expectedUnlockTime);
+        emit IStaking.UnstakeInitiated(s_staker, 1, sharesToUnstake, expectedAssets, expectedUnlockTime);
 
         vm.prank(s_staker);
         s_staking.initiateUnstake(sharesToUnstake);
@@ -158,7 +160,7 @@ contract StakingDepositWithdrawTest is BaseTest {
         s_staking.initiateUnstake(0);
     }
 
-    function test_initiateUnstakeRevertsIfFinalShareBBalanceIsLessThanMinStakeAmount() external {
+    function test_initiateUnstakeRevertsIfFinalShareBalanceIsLessThanMinStakeAmount() external {
         uint256 minStakeAmount = s_depositAmount;
 
         vm.prank(s_owner);
@@ -193,6 +195,8 @@ contract StakingDepositWithdrawTest is BaseTest {
         s_staking.deposit(s_depositAmount, s_staker);
 
         uint256 sharesToUnstake = 400e18;
+        uint256 expectedAssets = s_staking.convertToAssets(sharesToUnstake);
+
         vm.prank(s_staker);
         s_staking.initiateUnstake(sharesToUnstake);
 
@@ -203,12 +207,10 @@ contract StakingDepositWithdrawTest is BaseTest {
         vm.prank(s_staker);
         s_staking.completeUnstake(1);
 
-        assertEq(s_token.balanceOf(s_staker), initialTokenBalance + sharesToUnstake);
-
         IStaking.UnstakingRequest memory request = s_staking.getUnstakingrequest(s_staker, 1);
-        assertTrue(request.fulfilled);
 
-        assertEq(s_staking.balanceOf(address(s_staking)), 0);
+        assertEq(s_token.balanceOf(s_staker), initialTokenBalance + expectedAssets);
+        assertTrue(request.fulfilled);
         assertEq(s_staking.totalSupply(), s_depositAmount - sharesToUnstake);
     }
 
@@ -217,13 +219,15 @@ contract StakingDepositWithdrawTest is BaseTest {
         s_staking.deposit(s_depositAmount, s_staker);
 
         uint256 sharesToUnstake = 400e18;
+        uint256 expectedAssets = s_staking.convertToAssets(sharesToUnstake);
+
         vm.prank(s_staker);
         s_staking.initiateUnstake(sharesToUnstake);
 
         vm.warp(block.timestamp + s_unstakingPeriod + 1);
 
         vm.expectEmit(true, true, true, true);
-        emit IStaking.UnstakeCompleted(s_staker, 1, sharesToUnstake, sharesToUnstake);
+        emit IStaking.UnstakeCompleted(s_staker, 1, expectedAssets);
 
         vm.prank(s_staker);
         s_staking.completeUnstake(1);
@@ -256,8 +260,11 @@ contract StakingDepositWithdrawTest is BaseTest {
         vm.prank(s_staker);
         s_staking.deposit(s_depositAmount, s_staker);
 
+        uint256 sharesToUnstake = 400e18;
+        uint256 expectedAssets = s_staking.convertToAssets(sharesToUnstake);
+
         vm.prank(s_staker);
-        s_staking.initiateUnstake(400e18);
+        s_staking.initiateUnstake(sharesToUnstake);
 
         vm.warp(block.timestamp + s_unstakingPeriod + 1);
 
@@ -267,7 +274,7 @@ contract StakingDepositWithdrawTest is BaseTest {
         vm.prank(s_staker);
         vm.expectRevert(
             abi.encodeWithSelector(
-                IStaking.Staking__UnstakingRequestAlreadyFulfilled.selector, 400e18, block.timestamp - 1
+                IStaking.Staking__UnstakingRequestAlreadyFulfilled.selector, expectedAssets, block.timestamp - 1
             )
         );
         s_staking.completeUnstake(1);
@@ -312,16 +319,19 @@ contract StakingDepositWithdrawTest is BaseTest {
         s_staking.deposit(s_depositAmount, s_staker);
 
         uint256 sharesToUnstake = 400e18;
+        uint256 expectedAssets = s_staking.convertToAssets(sharesToUnstake);
+
         vm.prank(s_staker);
         s_staking.initiateUnstake(sharesToUnstake);
 
         vm.prank(s_staker);
         s_staking.cancelUnstake(1);
 
-        assertEq(s_staking.balanceOf(s_staker), s_depositAmount);
-        assertEq(s_staking.balanceOf(address(s_staking)), 0);
-
+        uint256 returnedShares = s_staking.convertToShares(expectedAssets);
         IStaking.UnstakingRequest memory request = s_staking.getUnstakingrequest(s_staker, 1);
+
+        assertEq(s_staking.balanceOf(s_staker), s_depositAmount - sharesToUnstake + returnedShares);
+        assertEq(s_staking.balanceOf(address(s_staking)), 0);
         assertTrue(request.cancelled);
     }
 
@@ -330,11 +340,15 @@ contract StakingDepositWithdrawTest is BaseTest {
         s_staking.deposit(s_depositAmount, s_staker);
 
         uint256 sharesToUnstake = 400e18;
+        uint256 expectedAssets = s_staking.convertToAssets(sharesToUnstake);
+
         vm.prank(s_staker);
         s_staking.initiateUnstake(sharesToUnstake);
 
+        uint256 expectedReturnedShares = s_staking.convertToShares(expectedAssets);
+
         vm.expectEmit(true, true, true, true);
-        emit IStaking.UnstakeCancelled(s_staker, 1, sharesToUnstake);
+        emit IStaking.UnstakeCancelled(s_staker, 1, expectedReturnedShares, expectedAssets);
 
         vm.prank(s_staker);
         s_staking.cancelUnstake(1);
@@ -345,6 +359,8 @@ contract StakingDepositWithdrawTest is BaseTest {
         s_staking.deposit(s_depositAmount, s_staker);
 
         uint256 sharesToUnstake = 400e18;
+        uint256 expectedAssets = s_staking.convertToAssets(sharesToUnstake);
+
         vm.prank(s_staker);
         s_staking.initiateUnstake(sharesToUnstake);
 
@@ -353,7 +369,9 @@ contract StakingDepositWithdrawTest is BaseTest {
         vm.prank(s_staker);
         s_staking.cancelUnstake(1);
 
-        assertEq(s_staking.balanceOf(s_staker), s_depositAmount);
+        uint256 returnedShares = s_staking.convertToShares(expectedAssets);
+
+        assertEq(s_staking.balanceOf(s_staker), s_depositAmount - sharesToUnstake + returnedShares);
     }
 
     function test_cancelUnstakeRevertsIfRequestDoesNotExist() external {
@@ -366,8 +384,11 @@ contract StakingDepositWithdrawTest is BaseTest {
         vm.prank(s_staker);
         s_staking.deposit(s_depositAmount, s_staker);
 
+        uint256 sharesToUnstake = 400e18;
+        uint256 expectedAssets = s_staking.convertToAssets(sharesToUnstake);
+
         vm.prank(s_staker);
-        s_staking.initiateUnstake(400e18);
+        s_staking.initiateUnstake(sharesToUnstake);
 
         vm.warp(block.timestamp + s_unstakingPeriod + 1);
 
@@ -377,7 +398,7 @@ contract StakingDepositWithdrawTest is BaseTest {
         vm.prank(s_staker);
         vm.expectRevert(
             abi.encodeWithSelector(
-                IStaking.Staking__UnstakingRequestAlreadyFulfilled.selector, 400e18, block.timestamp - 1
+                IStaking.Staking__UnstakingRequestAlreadyFulfilled.selector, expectedAssets, block.timestamp - 1
             )
         );
         s_staking.cancelUnstake(1);
@@ -443,5 +464,68 @@ contract StakingDepositWithdrawTest is BaseTest {
         vm.prank(spender);
         vm.expectRevert(Pausable.EnforcedPause.selector);
         s_staking.transferFrom(s_staker, recipient, 100e18);
+    }
+
+    function test_cancelUnstakeGivesLessSharesWhenPriceIncreases() external {
+        vm.prank(s_staker);
+        s_staking.deposit(s_depositAmount, s_staker);
+
+        uint256 sharesToUnstake = 400e18;
+        vm.prank(s_staker);
+        s_staking.initiateUnstake(sharesToUnstake);
+
+        s_token.mint(address(s_staking), 300e18);
+
+        vm.prank(s_staker);
+        s_staking.cancelUnstake(1);
+
+        assertLt(s_staking.balanceOf(s_staker), s_depositAmount);
+    }
+
+    function test_cancelUnstakeGivesMoreSharesWhenPriceDecreases() external {
+        address staker2 = makeAddr("staker2");
+        s_token.mint(staker2, 10000e18);
+        vm.prank(staker2);
+        s_token.approve(address(s_staking), type(uint256).max);
+
+        vm.prank(s_staker);
+        s_staking.deposit(s_depositAmount, s_staker);
+
+        vm.prank(staker2);
+        s_staking.deposit(s_depositAmount, staker2);
+
+        uint256 sharesToUnstake = 400e18;
+        vm.prank(s_staker);
+        s_staking.initiateUnstake(sharesToUnstake);
+
+        vm.prank(address(s_staking));
+        s_token.transfer(address(0xdead), 500e18);
+
+        vm.prank(s_staker);
+        s_staking.cancelUnstake(1);
+
+        assertGt(s_staking.balanceOf(s_staker), s_depositAmount - sharesToUnstake);
+    }
+
+    function test_completeUnstakeGivesLockedAssetAmountDespitePriceChange() external {
+        vm.prank(s_staker);
+        s_staking.deposit(s_depositAmount, s_staker);
+
+        uint256 sharesToUnstake = 400e18;
+        uint256 lockedAssets = s_staking.convertToAssets(sharesToUnstake);
+
+        vm.prank(s_staker);
+        s_staking.initiateUnstake(sharesToUnstake);
+
+        s_token.mint(address(s_staking), 500e18);
+
+        vm.warp(block.timestamp + s_unstakingPeriod + 1);
+
+        uint256 balanceBefore = s_token.balanceOf(s_staker);
+
+        vm.prank(s_staker);
+        s_staking.completeUnstake(1);
+
+        assertEq(s_token.balanceOf(s_staker) - balanceBefore, lockedAssets);
     }
 }

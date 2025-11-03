@@ -41,6 +41,9 @@ contract Staking is ERC4626, Ownable, Pausable, IStaking {
     mapping(address user => mapping(uint256 unstakingRequestId => UnstakingRequest unstakingRequest)) internal
         s_unstakingRequests;
 
+    /// @dev The total amount of assets locked up as part of unstaking requests.
+    uint256 s_totalPendingUnstakingRequestAmount;
+
     /// @dev Initializes the staking contract with configuration parameters.
     /// @param _initialOwner Address that will own the contract.
     /// @param _stakingToken Address of the ERC20 token to be staked.
@@ -146,16 +149,17 @@ contract Staking is ERC4626, Ownable, Pausable, IStaking {
         revert Staking__UseInitiateUnstake();
     }
 
-    /// @notice Initiates an unstaking request, locking shares for the
+    /// @notice Initiates an unstaking request, burning shares and locking the corresponding assets for the
     /// unstaking period.
-    /// @dev Creates a new unstaking request with a unique ID and transfers
-    /// shares to the contract for locking. The shares can be redeemed after
+    /// @dev Creates a new unstaking request with a unique ID and burns the user's shares.
+    /// The assets corresponding to the burned shares are locked and can be redeemed after
     /// the unstaking period elapses.
-    /// @param _shares Amount of shares to lock for unstaking.
+    /// @param _shares Amount of shares to burn for unstaking.
     function initiateUnstake(uint256 _shares) external {
         _requireNotPaused();
         _shares.requireNotValueZero();
 
+        uint256 redeemAmount = convertToAssets(_shares);
         uint256 remainingAmountAfterUnstake = convertToAssets(balanceOf(msg.sender) - _shares);
         if (remainingAmountAfterUnstake != 0 && remainingAmountAfterUnstake < s_minStakeAmount) {
             revert Staking__MinStakeAmountBreached(remainingAmountAfterUnstake);
@@ -164,18 +168,22 @@ contract Staking is ERC4626, Ownable, Pausable, IStaking {
         uint256 unstakingRequestId = ++s_currentUnstakingRequestId[msg.sender];
         uint256 unlockTimestamp = block.timestamp + s_unstakingPeriod;
 
-        s_unstakingRequests[msg.sender][unstakingRequestId] =
-            UnstakingRequest({ shares: _shares, unlockTimestamp: unlockTimestamp, fulfilled: false, cancelled: false });
-        _transfer(msg.sender, address(this), _shares);
+        s_unstakingRequests[msg.sender][unstakingRequestId] = UnstakingRequest({
+            assets: redeemAmount,
+            unlockTimestamp: unlockTimestamp,
+            fulfilled: false,
+            cancelled: false
+        });
+        s_totalPendingUnstakingRequestAmount += redeemAmount;
+        _burn(msg.sender, _shares);
 
-        emit UnstakeInitiated(msg.sender, unstakingRequestId, _shares, unlockTimestamp);
+        emit UnstakeInitiated(msg.sender, unstakingRequestId, _shares, redeemAmount, unlockTimestamp);
     }
 
-    /// @notice Completes an unstaking request, burning shares and returning
-    /// assets.
-    /// @dev Can only be called after the unstaking period has elapsed. Burns
-    /// the locked shares and transfers the corresponding assets (including any
-    /// accrued yield) to the user.
+    /// @notice Completes an unstaking request and transfers the locked assets to the user.
+    /// @dev Can only be called after the unstaking period has elapsed. Transfers
+    /// the locked assets to the user. The amount transferred is fixed at the time
+    /// of initiating the unstake and does not include any yield accrued during the unstaking period.
     /// @param _unstakingRequestId ID of the unstaking request to complete.
     function completeUnstake(uint256 _unstakingRequestId) external {
         _requireNotPaused();
@@ -187,7 +195,7 @@ contract Staking is ERC4626, Ownable, Pausable, IStaking {
             revert Staking__InvalidUnstakingRequestId(_unstakingRequestId, currentUnstakingRequestId);
         }
         if (unstakingRequest.fulfilled) {
-            revert Staking__UnstakingRequestAlreadyFulfilled(unstakingRequest.shares, unstakingRequest.unlockTimestamp);
+            revert Staking__UnstakingRequestAlreadyFulfilled(unstakingRequest.assets, unstakingRequest.unlockTimestamp);
         }
         if (unstakingRequest.cancelled) {
             revert Staking__UnstakingRequestCancelled(_unstakingRequestId);
@@ -196,19 +204,18 @@ contract Staking is ERC4626, Ownable, Pausable, IStaking {
             revert Staking__UnstakingPeriodNotElapsed();
         }
 
-        uint256 assets = convertToAssets(unstakingRequest.shares);
+        uint256 redeemAmount = s_unstakingRequests[msg.sender][_unstakingRequestId].assets;
 
         s_unstakingRequests[msg.sender][_unstakingRequestId].fulfilled = true;
-        _burn(address(this), unstakingRequest.shares);
-        IERC20(asset()).transfer(msg.sender, assets);
+        s_totalPendingUnstakingRequestAmount -= redeemAmount;
+        IERC20(asset()).transfer(msg.sender, redeemAmount);
 
-        emit UnstakeCompleted(msg.sender, _unstakingRequestId, unstakingRequest.shares, assets);
+        emit UnstakeCompleted(msg.sender, _unstakingRequestId, redeemAmount);
     }
 
-    /// @notice Cancels a pending unstaking request and returns the locked
-    /// shares.
-    /// @dev Can be called at any time before the unstaking request is
-    /// fulfilled. Returns the locked shares back to the user.
+    /// @notice Cancels a pending unstaking request and re-mints shares to the user.
+    /// @dev Can be called at any time before the unstaking request is fulfilled.
+    /// Mints shares back to the user based on the current conversion rate.
     /// @param _unstakingRequestId ID of the unstaking request to cancel.
     function cancelUnstake(uint256 _unstakingRequestId) external {
         _requireNotPaused();
@@ -220,16 +227,20 @@ contract Staking is ERC4626, Ownable, Pausable, IStaking {
             revert Staking__InvalidUnstakingRequestId(_unstakingRequestId, currentUnstakingRequestId);
         }
         if (unstakingRequest.fulfilled) {
-            revert Staking__UnstakingRequestAlreadyFulfilled(unstakingRequest.shares, unstakingRequest.unlockTimestamp);
+            revert Staking__UnstakingRequestAlreadyFulfilled(unstakingRequest.assets, unstakingRequest.unlockTimestamp);
         }
         if (unstakingRequest.cancelled) {
             revert Staking__UnstakingRequestCancelled(_unstakingRequestId);
         }
 
-        s_unstakingRequests[msg.sender][_unstakingRequestId].cancelled = true;
-        _transfer(address(this), msg.sender, unstakingRequest.shares);
+        uint256 redeemAmount = s_unstakingRequests[msg.sender][_unstakingRequestId].assets;
+        uint256 shares = convertToShares(redeemAmount);
 
-        emit UnstakeCancelled(msg.sender, _unstakingRequestId, unstakingRequest.shares);
+        s_unstakingRequests[msg.sender][_unstakingRequestId].cancelled = true;
+        _mint(msg.sender, shares);
+        s_totalPendingUnstakingRequestAmount -= redeemAmount;
+
+        emit UnstakeCancelled(msg.sender, _unstakingRequestId, shares, redeemAmount);
     }
 
     /// @dev Internal function to set the unstaking period.
@@ -298,6 +309,38 @@ contract Staking is ERC4626, Ownable, Pausable, IStaking {
         return 0;
     }
 
+    /// @notice Calculates the amount of assets that corresponds to a given amount of shares.
+    /// @dev Overrides ERC4626 to exclude locked assets from pending unstaking requests.
+    /// This ensures that locked assets don't dilute the share price for active stakers.
+    /// @param _shares Amount of shares to convert.
+    /// @return uint256 Amount of assets corresponding to the shares.
+    function convertToAssets(uint256 _shares) public view override returns (uint256) {
+        uint256 totalShares = totalSupply();
+        uint256 totalAssets = IERC20(asset()).balanceOf(address(this)) - s_totalPendingUnstakingRequestAmount;
+
+        if (totalShares == 0) {
+            return _shares;
+        }
+
+        return (_shares * totalAssets) / totalShares;
+    }
+
+    /// @notice Calculates the amount of shares that corresponds to a given amount of assets.
+    /// @dev Overrides ERC4626 to exclude locked assets from pending unstaking requests.
+    /// This ensures that locked assets don't dilute the share price for active stakers.
+    /// @param _assets Amount of assets to convert.
+    /// @return uint256 Amount of shares corresponding to the assets.
+    function convertToShares(uint256 _assets) public view override returns (uint256) {
+        uint256 totalShares = totalSupply();
+        uint256 totalAssets = IERC20(asset()).balanceOf(address(this)) - s_totalPendingUnstakingRequestAmount;
+
+        if (totalAssets == 0) {
+            return _assets;
+        }
+
+        return (_assets * totalShares) / totalAssets;
+    }
+
     /// @notice Returns the minimum stake amount required for deposits.
     /// @return uint256 The minimum stake amount in asset tokens.
     function getMinStakeAmount() external view returns (uint256) {
@@ -322,7 +365,7 @@ contract Staking is ERC4626, Ownable, Pausable, IStaking {
     /// @notice Returns the details of a specific unstaking request.
     /// @param _user Address of the user who created the request.
     /// @param _unstakingRequestId ID of the unstaking request.
-    /// @return UnstakingRequest The unstaking request struct containing shares,
+    /// @return UnstakingRequest The unstaking request struct containing locked assets,
     /// unlock timestamp, and status flags.
     function getUnstakingrequest(
         address _user,

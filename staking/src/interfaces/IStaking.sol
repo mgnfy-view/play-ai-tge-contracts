@@ -10,11 +10,11 @@ pragma solidity ^0.8.20;
 /// mechanism prevents front-running attacks on yield distributions.
 interface IStaking {
     /// @notice Represents a user's request to unstake shares.
-    /// @dev Tracks the amount of shares locked, when they unlock, and the
+    /// @dev Tracks the amount of assets locked, when they unlock, and the
     /// request status.
     struct UnstakingRequest {
-        /// @notice Amount of shares locked in this unstaking request.
-        uint256 shares;
+        /// @notice Amount of assets locked in this unstaking request.
+        uint256 assets;
         /// @notice Timestamp when the shares can be redeemed.
         uint256 unlockTimestamp;
         /// @notice Whether the unstaking request has been fulfilled.
@@ -26,12 +26,16 @@ interface IStaking {
     event UnstakingPeriodSet(uint256 indexed unstakingPeriod);
     event MinStakeAmountSet(uint256 indexed minStakeAmount);
     event UnstakeInitiated(
-        address indexed user, uint256 indexed unstakingRequestId, uint256 indexed shares, uint256 unlockTimestamp
+        address indexed user,
+        uint256 indexed unstakingRequestId,
+        uint256 shares,
+        uint256 indexed assets,
+        uint256 unlockTimestamp
     );
-    event UnstakeCompleted(
-        address indexed user, uint256 indexed unstakingRequestId, uint256 indexed shares, uint256 assets
+    event UnstakeCompleted(address indexed user, uint256 indexed unstakingRequestId, uint256 indexed assets);
+    event UnstakeCancelled(
+        address indexed user, uint256 indexed unstakingRequestId, uint256 shares, uint256 indexed assets
     );
-    event UnstakeCancelled(address indexed user, uint256 indexed unstakingRequestId, uint256 indexed shares);
 
     error Staking__AmountLessThanMinStakeAmount(uint256 _assets, uint256 s_minStakeAmount);
     error Staking__UseInitiateUnstake();

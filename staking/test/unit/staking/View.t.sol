@@ -41,10 +41,10 @@ contract StakingViewFunctionsTest is BaseTest {
         assertEq(s_staking.getCurrentUnstakingRequestId(s_staker), 1);
     }
 
-    function test_getUnstakingrequestReturnsEmptyStructForNonExistentRequest() external view {
+    function test_getUnstakingRequestReturnsEmptyStructForNonExistentRequest() external view {
         IStaking.UnstakingRequest memory request = s_staking.getUnstakingrequest(s_staker, 1);
 
-        assertEq(request.shares, 0);
+        assertEq(request.assets, 0);
         assertEq(request.unlockTimestamp, 0);
         assertFalse(request.fulfilled);
         assertFalse(request.cancelled);
@@ -62,7 +62,7 @@ contract StakingViewFunctionsTest is BaseTest {
 
         IStaking.UnstakingRequest memory request = s_staking.getUnstakingrequest(s_staker, 1);
 
-        assertEq(request.shares, sharesToUnstake);
+        assertEq(request.assets, sharesToUnstake);
         assertEq(request.unlockTimestamp, expectedUnlockTime);
         assertFalse(request.fulfilled);
         assertFalse(request.cancelled);
