@@ -238,11 +238,12 @@ contract Staking is ERC4626, Ownable, Pausable, IStaking {
             revert Staking__UnstakingPeriodNotElapsed();
         }
 
+        s_unstakingRequests[msg.sender][_unstakingRequestId].fulfilled = true;
+
         uint256 assets = unstakingRequest.assets == 0
             ? convertToAssets(unstakingRequest.shares)
             : unstakingRequest.assets;
 
-        s_unstakingRequests[msg.sender][_unstakingRequestId].fulfilled = true;
         if (unstakingRequest.assets != 0) {
             s_totalPendingUnstakingRequestAmount -= unstakingRequest.assets;
         } else {
