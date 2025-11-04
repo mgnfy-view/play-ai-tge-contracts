@@ -38,6 +38,12 @@ contract Staking is ERC4626, Ownable, Pausable, IStaking {
     mapping(address user => mapping(uint256 unstakingRequestId => UnstakingRequest unstakingRequest)) internal
     s_unstakingRequests;
 
+    /// @dev The total amount of assets locked up as part of unstaking requests.
+    uint256 s_totalPendingUnstakingRequestAmount;
+
+    /// @dev The maximum amount of assets that can be staked in the contract.
+    uint256 internal s_maxTotalAssets;
+
     /// @dev Initializes the staking contract with configuration parameters.
     /// @param _initialOwner Address that will own the contract.
     /// @param _stakingToken Address of the ERC20 token to be staked.
@@ -60,6 +66,7 @@ contract Staking is ERC4626, Ownable, Pausable, IStaking {
     {
         _setUnstakingPeriod(_unstakingPeriod);
         _setMinStakeAmount(_minStakeAmount);
+        s_maxTotalAssets = type(uint256).max;
     }
 
     /// @notice Updates the unstaking period duration.
@@ -79,6 +86,15 @@ contract Staking is ERC4626, Ownable, Pausable, IStaking {
         _checkOwner();
 
         _setMinStakeAmount(_minStakeAmount);
+    }
+
+    /// @notice Sets the maximum total assets that can be staked in the contract.
+    /// @dev Only callable by the contract owner. Can be set to type(uint256).max to remove the limit.
+    /// @param _maxTotalAssets The new maximum total assets.
+    function setMaxTotalAssets(uint256 _maxTotalAssets) external {
+        _checkOwner();
+        s_maxTotalAssets = _maxTotalAssets;
+        emit MaxTotalAssetsSet(_maxTotalAssets);
     }
 
     /// @notice Pauses all state-changing operations in the contract.
@@ -109,7 +125,24 @@ contract Staking is ERC4626, Ownable, Pausable, IStaking {
         _requireNotPaused();
         if (_assets < s_minStakeAmount) revert Staking__AmountLessThanMinStakeAmount(_assets, s_minStakeAmount);
 
-        return super.deposit(_assets, _receiver);
+        uint256 currentAssets = getActualAssetBalance();
+        uint256 depositableAssets = _assets;
+        if (currentAssets + _assets > s_maxTotalAssets) {
+            depositableAssets = s_maxTotalAssets - currentAssets;
+        }
+
+        if (depositableAssets == 0 && _assets > 0) {
+            revert Staking__MaxTotalAssetsReached(currentAssets, _assets, s_maxTotalAssets);
+        }
+
+        uint256 shares = super.deposit(depositableAssets, _receiver);
+
+        uint256 excessAssets = _assets - depositableAssets;
+        if (excessAssets > 0) {
+            IERC20(asset()).transfer(msg.sender, excessAssets);
+        }
+
+        return shares;
     }
 
     /// @notice Mints exact shares by depositing the required amount of assets.
@@ -124,7 +157,18 @@ contract Staking is ERC4626, Ownable, Pausable, IStaking {
         uint256 assets = previewMint(_shares);
         if (assets < s_minStakeAmount) revert Staking__AmountLessThanMinStakeAmount(assets, s_minStakeAmount);
 
-        return super.mint(_shares, _receiver);
+        uint256 currentAssets = getActualAssetBalance();
+        uint256 mintableShares = _shares;
+        if (currentAssets + assets > s_maxTotalAssets) {
+            uint256 availableAssetCapacity = s_maxTotalAssets - currentAssets;
+            mintableShares = convertToShares(availableAssetCapacity);
+        }
+
+        if (mintableShares == 0 && _shares > 0) {
+            revert Staking__MaxTotalAssetsReached(currentAssets, assets, s_maxTotalAssets);
+        }
+
+        return super.mint(mintableShares, _receiver);
     }
 
     /// @notice Direct withdrawal is disabled in favor of the unstaking
@@ -165,8 +209,7 @@ contract Staking is ERC4626, Ownable, Pausable, IStaking {
             shares: _shares,
             assets: 0,
             unlockTimestamp: unlockTimestamp,
-            fulfilled: false,
-            cancelled: false
+            fulfilled: false
         });
         _transfer(msg.sender, address(this), _shares);
 
@@ -191,9 +234,6 @@ contract Staking is ERC4626, Ownable, Pausable, IStaking {
         if (unstakingRequest.fulfilled) {
             revert Staking__UnstakingRequestAlreadyFulfilled(unstakingRequest.shares, unstakingRequest.unlockTimestamp);
         }
-        if (unstakingRequest.cancelled) {
-            revert Staking__UnstakingRequestCancelled(_unstakingRequestId);
-        }
         if (block.timestamp < unstakingRequest.unlockTimestamp) {
             revert Staking__UnstakingPeriodNotElapsed();
         }
@@ -203,38 +243,17 @@ contract Staking is ERC4626, Ownable, Pausable, IStaking {
             : unstakingRequest.assets;
 
         s_unstakingRequests[msg.sender][_unstakingRequestId].fulfilled = true;
-        _burn(address(this), unstakingRequest.shares);
+        if (unstakingRequest.assets != 0) {
+            s_totalPendingUnstakingRequestAmount -= unstakingRequest.assets;
+        } else {
+            //Only burn shares if assets was not pre-calculated and set
+            _burn(address(this), unstakingRequest.shares);
+        }
         IERC20(asset()).transfer(msg.sender, assets);
 
         emit UnstakeCompleted(msg.sender, _unstakingRequestId, unstakingRequest.shares, assets);
     }
 
-    /// @notice Cancels a pending unstaking request and returns the locked
-    /// shares.
-    /// @dev Can be called at any time before the unstaking request is
-    /// fulfilled. Returns the locked shares back to the user.
-    /// @param _unstakingRequestId ID of the unstaking request to cancel.
-    function cancelUnstake(uint256 _unstakingRequestId) external {
-        _requireNotPaused();
-
-        UnstakingRequest memory unstakingRequest = s_unstakingRequests[msg.sender][_unstakingRequestId];
-        uint256 currentUnstakingRequestId = s_currentUnstakingRequestId[msg.sender];
-
-        if (_unstakingRequestId > currentUnstakingRequestId) {
-            revert Staking__InvalidUnstakingRequestId(_unstakingRequestId, currentUnstakingRequestId);
-        }
-        if (unstakingRequest.fulfilled) {
-            revert Staking__UnstakingRequestAlreadyFulfilled(unstakingRequest.shares, unstakingRequest.unlockTimestamp);
-        }
-        if (unstakingRequest.cancelled) {
-            revert Staking__UnstakingRequestCancelled(_unstakingRequestId);
-        }
-
-        s_unstakingRequests[msg.sender][_unstakingRequestId].cancelled = true;
-        _transfer(address(this), msg.sender, unstakingRequest.shares);
-
-        emit UnstakeCancelled(msg.sender, _unstakingRequestId, unstakingRequest.shares);
-    }
 
     /// @notice Updates the asset amount of a pending unstaking request to the
     /// current conversion ratio.
@@ -248,14 +267,7 @@ contract Staking is ERC4626, Ownable, Pausable, IStaking {
         uint256 currentUnstakingRequestId = s_currentUnstakingRequestId[_user];
 
         for (uint256 j = 1; j <= currentUnstakingRequestId; j++) {
-            UnstakingRequest storage unstakingRequest = s_unstakingRequests[_user][j];
-
-            if (!unstakingRequest.fulfilled && !unstakingRequest.cancelled) {
-                uint256 newAssets = convertToAssets(unstakingRequest.shares);
-                unstakingRequest.assets = newAssets;
-
-                emit UnstakeRequestAssetsUpdated(_user, j, newAssets);
-            }
+            _updateUnstakeRequestAssets(_user, j);
         }
     }
 
@@ -273,14 +285,7 @@ contract Staking is ERC4626, Ownable, Pausable, IStaking {
             uint256 currentUnstakingRequestId = s_currentUnstakingRequestId[user];
 
             for (uint256 j = 1; j <= currentUnstakingRequestId; j++) {
-                UnstakingRequest storage unstakingRequest = s_unstakingRequests[user][j];
-
-                if (!unstakingRequest.fulfilled && !unstakingRequest.cancelled) {
-                    uint256 newAssets = convertToAssets(unstakingRequest.shares);
-                    unstakingRequest.assets = newAssets;
-
-                    emit UnstakeRequestAssetsUpdated(user, j, newAssets);
-                }
+                _updateUnstakeRequestAssets(user, j);
             }
         }
     }
@@ -300,14 +305,7 @@ contract Staking is ERC4626, Ownable, Pausable, IStaking {
             revert Staking__InvalidUnstakingRequestId(_unstakingRequestId, currentUnstakingRequestId);
         }
 
-        UnstakingRequest storage unstakingRequest = s_unstakingRequests[_user][_unstakingRequestId];
-
-        if (!unstakingRequest.fulfilled && !unstakingRequest.cancelled) {
-            uint256 newAssets = convertToAssets(unstakingRequest.shares);
-            unstakingRequest.assets = newAssets;
-
-            emit UnstakeRequestAssetsUpdated(_user, _unstakingRequestId, newAssets);
-        }
+        _updateUnstakeRequestAssets(_user, _unstakingRequestId);
     }
 
     /// @notice Batches updates of asset amounts for multiple users' specific pending
@@ -332,15 +330,23 @@ contract Staking is ERC4626, Ownable, Pausable, IStaking {
             uint256 currentUnstakingRequestId = s_currentUnstakingRequestId[user];
 
             if (unstakingRequestId > 0 && unstakingRequestId <= currentUnstakingRequestId) {
-                UnstakingRequest storage unstakingRequest = s_unstakingRequests[user][unstakingRequestId];
-
-                if (!unstakingRequest.fulfilled && !unstakingRequest.cancelled) {
-                    uint256 newAssets = convertToAssets(unstakingRequest.shares);
-                    unstakingRequest.assets = newAssets;
-
-                    emit UnstakeRequestAssetsUpdated(user, unstakingRequestId, newAssets);
-                }
+                _updateUnstakeRequestAssets(user, unstakingRequestId);
             }
+        }
+    }
+
+    /// @dev Internal function to update the asset amount of a pending unstaking request.
+    /// @param _user The address of the user.
+    /// @param _unstakingRequestId The ID of the unstaking request.
+    function _updateUnstakeRequestAssets(address _user, uint256 _unstakingRequestId) internal {
+        UnstakingRequest storage unstakingRequest = s_unstakingRequests[_user][_unstakingRequestId];
+
+        if (!unstakingRequest.fulfilled && unstakingRequest.assets == 0) {
+            uint256 newAssets = convertToAssets(unstakingRequest.shares);
+            unstakingRequest.assets = newAssets;
+            s_totalPendingUnstakingRequestAmount += newAssets;
+            _burn(address(this), unstakingRequest.shares);
+            emit UnstakeRequestAssetsUpdated(_user, _unstakingRequestId, newAssets);
         }
     }
 
@@ -422,6 +428,12 @@ contract Staking is ERC4626, Ownable, Pausable, IStaking {
         return s_unstakingPeriod;
     }
 
+    /// @notice Returns the actual balance of assets in the contract, excluding pending unstakes.
+    /// @return uint256 The actual asset balance.
+    function getActualAssetBalance() public view returns (uint256) {
+        return IERC20(asset()).balanceOf(address(this)) - s_totalPendingUnstakingRequestAmount;
+    }
+
     /// @notice Returns the current unstaking request ID counter for a user.
     /// @dev This represents the total number of unstaking requests the user
     /// has ever created.
@@ -445,5 +457,37 @@ contract Staking is ERC4626, Ownable, Pausable, IStaking {
     returns (UnstakingRequest memory)
     {
         return s_unstakingRequests[_user][_unstakingRequestId];
+    }
+
+    /// @notice Calculates the amount of assets that corresponds to a given amount of shares.
+    /// @dev Overrides ERC4626 to exclude locked assets from pending unstaking requests.
+    /// This ensures that locked assets don't dilute the share price for active stakers.
+    /// @param _shares Amount of shares to convert.
+    /// @return uint256 Amount of assets corresponding to the shares.
+    function convertToAssets(uint256 _shares) public view override returns (uint256) {
+        uint256 totalShares = totalSupply();
+        uint256 totalAssets = getActualAssetBalance();
+
+        if (totalShares == 0) {
+            return _shares;
+        }
+
+        return (_shares * totalAssets) / totalShares;
+    }
+
+    /// @notice Calculates the amount of shares that corresponds to a given amount of assets.
+    /// @dev Overrides ERC4626 to exclude locked assets from pending unstaking requests.
+    /// This ensures that locked assets don't dilute the share price for active stakers.
+    /// @param _assets Amount of assets to convert.
+    /// @return uint256 Amount of shares corresponding to the assets.
+    function convertToShares(uint256 _assets) public view override returns (uint256) {
+        uint256 totalShares = totalSupply();
+        uint256 totalAssets = getActualAssetBalance();
+
+        if (totalAssets == 0) {
+            return _assets;
+        }
+
+        return (_assets * totalShares) / totalAssets;
     }
 }
