@@ -44,6 +44,7 @@ interface IStaking {
     error Staking__MinStakeAmountBreached(uint256 _remainingAmountAfterUnstake);
     error Staking__InputArraysLengthMismatch();
     error Staking__MaxTotalAssetsReached(uint256 _currentAssets, uint256 _addedAssets, uint256 _maxTotalAssets);
+    error Staking__TransferNotAllowed();
 
     function setUnstakingPeriod(uint256 _unstakingPeriod) external;
     function setMinStakeAmount(uint256 _minStakeAmount) external;

@@ -380,6 +380,10 @@ contract Staking is ERC4626, Ownable, Pausable, IStaking {
     function _update(address _from, address _to, uint256 _value) internal virtual override {
         _requireNotPaused();
 
+        if (_from != address(0) && _to != address(0) && _from != address(this) && _to != address(this)) {
+            revert Staking__TransferNotAllowed();
+        }
+
         super._update(_from, _to, _value);
     }
 
