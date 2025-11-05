@@ -135,11 +135,11 @@ contract Staking is ERC4626, Ownable, Pausable, IStaking {
             revert Staking__MaxTotalAssetsReached(currentAssets, _assets, s_maxTotalAssets);
         }
 
-        uint256 shares = super.deposit(depositableAssets, _receiver);
+        uint256 shares = super.deposit(_assets, _receiver);
 
         uint256 excessAssets = _assets - depositableAssets;
         if (excessAssets > 0) {
-            IERC20(asset()).transfer(msg.sender, excessAssets);
+            IERC20(asset()).transfer(_receiver, excessAssets);
         }
 
         return shares;
@@ -154,7 +154,7 @@ contract Staking is ERC4626, Ownable, Pausable, IStaking {
     function mint(uint256 _shares, address _receiver) public override returns (uint256) {
         _requireNotPaused();
 
-        uint256 assets = previewMint(_shares);
+        uint256 assets = convertToAssets(_shares);
         if (assets < s_minStakeAmount) revert Staking__AmountLessThanMinStakeAmount(assets, s_minStakeAmount);
 
         uint256 currentAssets = getActualAssetBalance();
@@ -168,7 +168,14 @@ contract Staking is ERC4626, Ownable, Pausable, IStaking {
             revert Staking__MaxTotalAssetsReached(currentAssets, assets, s_maxTotalAssets);
         }
 
-        return super.mint(mintableShares, _receiver);
+        uint256 assetsToMint = super.mint(_shares, _receiver);
+
+        uint256 excessAssets = assets - assetsToMint;
+        if (excessAssets > 0) {
+            IERC20(asset()).transfer(_receiver, excessAssets);
+        }
+
+        return assetsToMint;
     }
 
     /// @notice Direct withdrawal is disabled in favor of the unstaking
